@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.thepantry.recipeservice.application.recipes.RecipeRequest;
 import com.thepantry.recipeservice.application.recipes.RecipeIngredientRequest;
 import com.thepantry.recipeservice.application.recipes.RecipeStepRequest;
+import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.ImportRecipeFromUrlHandler;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.*;
 import com.thepantry.recipeservice.application.recipes.deleteRecipe.DeleteRecipeHandler;
 import com.thepantry.recipeservice.application.recipes.deleteRecipe.DeleteRecipeRequest;
@@ -59,6 +60,9 @@ class RecipeControllerTests {
 
     @MockitoBean
     private DeleteRecipeHandler deleteRecipeHandler;
+
+    @MockitoBean
+    private ImportRecipeFromUrlHandler importRecipeFromUrlHandler;
 
     private UUID recipeId;
     private RecipeDetailsDto recipeDetails;

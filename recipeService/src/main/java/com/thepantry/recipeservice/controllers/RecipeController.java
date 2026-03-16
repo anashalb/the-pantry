@@ -1,5 +1,7 @@
 package com.thepantry.recipeservice.controllers;
 
+import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.ImportRecipeFromUrlHandler;
+import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.ImportRecipeFromUrlRequest;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.IngredientNotFoundException;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeDto;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeHandler;
@@ -26,14 +28,17 @@ public class RecipeController {
     private final GetRecipeHandler getRecipeHandler;
     private final UpsertRecipeHandler upsertRecipeHandler;
     private final DeleteRecipeHandler deleteRecipeHandler;
+    private final ImportRecipeFromUrlHandler importRecipeFromUrlHandler;
 
     public RecipeController(
             GetRecipeHandler getRecipeHandler,
             UpsertRecipeHandler upsertRecipeHandler,
-            DeleteRecipeHandler deleteRecipeHandler) {
+            DeleteRecipeHandler deleteRecipeHandler,
+            ImportRecipeFromUrlHandler importRecipeFromUrlHandler) {
         this.getRecipeHandler = getRecipeHandler;
         this.upsertRecipeHandler = upsertRecipeHandler;
         this.deleteRecipeHandler = deleteRecipeHandler;
+        this.importRecipeFromUrlHandler = importRecipeFromUrlHandler;
     }
 
     @GetMapping("/{recipeId}")
@@ -79,6 +84,17 @@ public class RecipeController {
         } catch (BusinessRuleException | RecipeCannotBeUpdatedException e) {
             return ResponseEntity.unprocessableEntity().body(
                     new ErrorResponse("RECIPE_NOT_UPDATED", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/import")
+    public ResponseEntity<?> importRecipe(@RequestBody ImportRecipeFromUrlRequest request) {
+        try {
+            UpsertRecipeDto result = importRecipeFromUrlHandler.handle(request);
+            return ResponseEntity.ok(new SuccessResponse<>(result));
+        } catch (BusinessRuleException e) {
+            return ResponseEntity.unprocessableEntity().body(
+                    new ErrorResponse("RECIPE_NOT_IMPORTED", e.getMessage()));
         }
     }
 

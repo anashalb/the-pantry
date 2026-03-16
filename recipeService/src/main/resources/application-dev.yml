@@ -24,4 +24,13 @@ spring:
 server:
   port: 8080
 
+anthropic:
+  api-key: ${ANTHROPIC_API_KEY:}
+
+openai:
+  api-key: ${OPENAI_API_KEY:}
+
+llm:
+  provider: anthropic  # options: anthropic, openai
+
 

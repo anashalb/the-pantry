@@ -30,4 +30,11 @@ public class Ingredient extends DomainModel {
         MeasurementUnit.of(measurementUnit, unitConfiguration);
         return new Ingredient(new IngredientId(java.util.UUID.randomUUID()), name, measurementUnit);
     }
+
+    public static Ingredient of(IngredientId id, String name, String measurementUnit, IUnitConfiguration unitConfiguration)
+            throws BusinessRuleException {
+        checkRule(new IngredientNameMustBeAtLeastThreeChars(name));
+        MeasurementUnit.of(measurementUnit, unitConfiguration);
+        return new Ingredient(id, name, measurementUnit);
+    }
 }

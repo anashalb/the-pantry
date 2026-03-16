@@ -2,6 +2,7 @@ package com.thepantry.recipeservice.controllers;
 
 import com.thepantry.recipeservice.application.recipes.deleteRecipe.DeleteRecipeHandler;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.GetRecipeHandler;
+import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.ImportRecipeFromUrlHandler;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeHandler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +38,9 @@ class GlobalExceptionHandlerTests {
 
     @MockitoBean
     private DeleteRecipeHandler deleteRecipeHandler;
+
+    @MockitoBean
+    private ImportRecipeFromUrlHandler importRecipeFromUrlHandler;
 
     @Test
     void shouldReturn400_WhenJsonFieldHasWrongType() throws Exception {

@@ -15,3 +15,12 @@ spring:
     driverClassName: org.h2.Driver
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
+
+anthropic:
+  api-key: test-key
+
+openai:
+  api-key: test-key
+
+llm:
+  provider: anthropic

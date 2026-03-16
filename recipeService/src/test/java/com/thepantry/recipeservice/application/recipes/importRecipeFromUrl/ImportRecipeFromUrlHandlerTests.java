@@ -1,0 +1,160 @@
+package com.thepantry.recipeservice.application.recipes.importRecipeFromUrl;
+
+import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
+import com.thepantry.recipeservice.application.ingredients.IIngredientRepository;
+import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
+import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeDto;
+import com.thepantry.recipeservice.domains.IUnitConfiguration;
+import com.thepantry.recipeservice.domains.Recipe;
+import com.thepantry.recipeservice.domains.common.BusinessRuleException;
+import com.thepantry.recipeservice.infrastructure.persistence.UnitConfiguration;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ImportRecipeFromUrlHandlerTests {
+
+    private final IUnitConfiguration unitConfiguration = new UnitConfiguration();
+
+    @Mock
+    private IRecipeExtractor recipeExtractor;
+
+    @Mock
+    private IRecipeRepository recipeRepository;
+
+    @Mock
+    private IIngredientRepository ingredientRepository;
+
+    @Mock
+    private IIngredientLookup ingredientLookup;
+
+    private ImportRecipeFromUrlHandler handler;
+
+    private ExtractedRecipeData validExtractedData;
+
+    @BeforeEach
+    void setUp() {
+        handler = new ImportRecipeFromUrlHandler(recipeExtractor, recipeRepository, ingredientRepository, ingredientLookup, unitConfiguration);
+        lenient().when(ingredientLookup.findByIds(any())).thenReturn(Map.of());
+
+        validExtractedData = new ExtractedRecipeData(
+                "Spaghetti Bolognese",
+                "A classic Italian pasta dish",
+                30L,
+                15L,
+                45L,
+                (short) 4,
+                List.of(
+                        new ExtractedIngredient("spaghetti", 400.0, "g", ""),
+                        new ExtractedIngredient("ground beef", 500.0, "g", ""),
+                        new ExtractedIngredient("olive oil", 2.0, "tbsp", "")
+                ),
+                List.of(
+                        "Boil salted water and cook spaghetti until al dente.",
+                        "Brown the ground beef in olive oil over medium heat.",
+                        "Combine sauce with pasta and serve immediately."
+                )
+        );
+    }
+
+    @Test
+    void handle_ShouldCreateRecipeAndReturnDto_WhenExtractionSucceeds()
+            throws RecipeExtractionException, BusinessRuleException {
+        UUID expectedId = UUID.randomUUID();
+        when(recipeExtractor.extract(any())).thenReturn(validExtractedData);
+        when(recipeRepository.createRecipe(any(Recipe.class))).thenReturn(expectedId);
+
+        UpsertRecipeDto result = handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
+
+        assertNotNull(result);
+        assertEquals(expectedId, result.recipeId());
+        verify(recipeRepository, times(1)).createRecipe(any(Recipe.class));
+    }
+
+    @Test
+    void handle_ShouldUseNameBasedIngredientIds_ForSameIngredientName()
+            throws RecipeExtractionException, BusinessRuleException {
+        UUID capturedId1 = null;
+        UUID capturedId2 = null;
+
+        // Deterministic UUID from "spaghetti"
+        UUID expectedIngredientId = UUID.nameUUIDFromBytes(
+                "spaghetti".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        when(recipeExtractor.extract(any())).thenReturn(validExtractedData);
+        when(recipeRepository.createRecipe(any(Recipe.class))).thenAnswer(invocation -> {
+            Recipe recipe = invocation.getArgument(0);
+            // First ingredient should have deterministic UUID from "spaghetti"
+            assertEquals(expectedIngredientId,
+                    recipe.getIngredients().get(0).getIngredient().getId().getValue());
+            return UUID.randomUUID();
+        });
+
+        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
+
+        verify(recipeRepository, times(1)).createRecipe(any(Recipe.class));
+    }
+
+    @Test
+    void handle_ShouldPropagateRecipeExtractionException_WhenExtractorFails()
+            throws RecipeExtractionException {
+        when(recipeExtractor.extract(any()))
+                .thenThrow(new RecipeExtractionException("Failed to fetch URL"));
+
+        assertThrows(RecipeExtractionException.class,
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+
+        verify(recipeRepository, never()).createRecipe(any());
+    }
+
+    @Test
+    void handle_ShouldThrowBusinessRuleException_WhenExtractedDataViolatesRule()
+            throws RecipeExtractionException {
+        ExtractedRecipeData invalidData = new ExtractedRecipeData(
+                "Ab", // too short — violates RecipeNameLengthShouldBeAtLeastThreeChars
+                "A classic Italian pasta dish",
+                30L, 15L, 45L,
+                (short) 4,
+                List.of(new ExtractedIngredient("spaghetti", 400.0, "g", "")),
+                List.of("Boil salted water and cook spaghetti until al dente.")
+        );
+
+        when(recipeExtractor.extract(any())).thenReturn(invalidData);
+
+        assertThrows(BusinessRuleException.class,
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+
+        verify(recipeRepository, never()).createRecipe(any());
+    }
+
+    @Test
+    void handle_ShouldThrowRuntimeException_WhenExtractedIngredientHasInvalidUnit()
+            throws RecipeExtractionException {
+        ExtractedRecipeData dataWithInvalidUnit = new ExtractedRecipeData(
+                "Spaghetti Bolognese",
+                "A classic Italian pasta dish",
+                30L, 15L, 45L,
+                (short) 4,
+                List.of(new ExtractedIngredient("spaghetti", 400.0, "invalid_unit", "")),
+                List.of("Boil salted water and cook spaghetti until al dente.")
+        );
+
+        when(recipeExtractor.extract(any())).thenReturn(dataWithInvalidUnit);
+
+        assertThrows(BusinessRuleException.class,
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+
+        verify(recipeRepository, never()).createRecipe(any());
+    }
+}
