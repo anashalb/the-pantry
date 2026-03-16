@@ -1,4 +1,4 @@
-package com.thepantry.recipeservice.infrastructure.persistence.repository;
+package com.thepantry.recipeservice.infrastructure.recipes;
 
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
@@ -7,9 +7,6 @@ import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeSt
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
 import com.thepantry.recipeservice.domains.Recipe;
 import com.thepantry.recipeservice.domains.RecipeStep;
-import com.thepantry.recipeservice.infrastructure.persistence.entities.RecipeEntity;
-import com.thepantry.recipeservice.infrastructure.persistence.entities.RecipeIngredientEntity;
-import com.thepantry.recipeservice.infrastructure.persistence.entities.RecipeStepEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;

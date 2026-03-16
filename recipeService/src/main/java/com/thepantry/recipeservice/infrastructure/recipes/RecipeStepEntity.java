@@ -1,4 +1,4 @@
-package com.thepantry.recipeservice.infrastructure.persistence.entities;
+package com.thepantry.recipeservice.infrastructure.recipes;
 
 import jakarta.persistence.*;
 import lombok.Getter;

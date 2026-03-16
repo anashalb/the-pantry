@@ -1,12 +1,8 @@
-package com.thepantry.recipeservice.infrastructure.persistence.repository;
-
-import com.thepantry.recipeservice.infrastructure.persistence.entities.RecipeEntity;
+package com.thepantry.recipeservice.infrastructure.recipes;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.PagingAndSortingRepository;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Optional;
 import java.util.UUID;
 

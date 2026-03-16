@@ -1,6 +1,5 @@
 package com.thepantry.recipeservice.infrastructure.ingredients;
 
-import com.thepantry.recipeservice.infrastructure.persistence.entities.IngredientEntity;
 import org.springframework.data.repository.CrudRepository;
 
 import java.util.List;

@@ -4,9 +4,13 @@ import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDe
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
 import com.thepantry.recipeservice.domains.Recipe;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
-import com.thepantry.recipeservice.infrastructure.persistence.entities.RecipeEntity;
-import com.thepantry.recipeservice.infrastructure.persistence.entities.RecipeIngredientEntity;
-import com.thepantry.recipeservice.infrastructure.persistence.entities.RecipeStepEntity;
+import com.thepantry.recipeservice.infrastructure.recipes.RecipeEntity;
+import com.thepantry.recipeservice.infrastructure.recipes.RecipeIngredientEntity;
+import com.thepantry.recipeservice.infrastructure.recipes.RecipeRepositoryImpl;
+import com.thepantry.recipeservice.infrastructure.recipes.IRecipeCrudRepository;
+import com.thepantry.recipeservice.infrastructure.recipes.IRecipeIngredientCrudRepository;
+import com.thepantry.recipeservice.infrastructure.recipes.IRecipeStepCrudRepository;
+import com.thepantry.recipeservice.infrastructure.recipes.RecipeStepEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

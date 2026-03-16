@@ -2,8 +2,6 @@ package com.thepantry.recipeservice.infrastructure.ingredients;
 
 import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
 import com.thepantry.recipeservice.application.ingredients.IngredientSummary;
-import com.thepantry.recipeservice.infrastructure.persistence.entities.IngredientEntity;
-
 import org.springframework.stereotype.Component;
 
 import java.util.List;

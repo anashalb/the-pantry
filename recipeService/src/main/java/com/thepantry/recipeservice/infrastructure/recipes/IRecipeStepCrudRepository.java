@@ -1,6 +1,4 @@
-package com.thepantry.recipeservice.infrastructure.persistence.repository;
-
-import com.thepantry.recipeservice.infrastructure.persistence.entities.RecipeStepEntity;
+package com.thepantry.recipeservice.infrastructure.recipes;
 import org.springframework.data.repository.CrudRepository;
 
 import java.util.List;

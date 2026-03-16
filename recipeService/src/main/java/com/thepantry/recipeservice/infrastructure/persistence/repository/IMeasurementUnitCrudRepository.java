@@ -4,4 +4,6 @@ import com.thepantry.recipeservice.infrastructure.persistence.entities.Measureme
 import org.springframework.data.repository.CrudRepository;
 
 public interface IMeasurementUnitCrudRepository extends CrudRepository<MeasurementUnitEntity, Integer> {
+
+    java.util.Optional<MeasurementUnitEntity> findByShortName(String shortName);
 }

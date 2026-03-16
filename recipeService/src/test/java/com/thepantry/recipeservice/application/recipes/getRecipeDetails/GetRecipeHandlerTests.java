@@ -1,5 +1,7 @@
 package com.thepantry.recipeservice.application.recipes.getRecipeDetails;
 
+import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
+import com.thepantry.recipeservice.application.ingredients.IngredientSummary;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,8 +11,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -24,12 +28,20 @@ class GetRecipeHandlerTests {
     @Mock
     private IRecipeRepository recipeRepository;
 
+    @Mock
+    private IIngredientLookup ingredientLookup;
+
     private UUID recipeId;
     private GetRecipeDto getRecipeDto;
     private RecipeDetailsDto recipeDetailsDto;
 
     @BeforeEach
     void setUp() {
+        lenient().when(ingredientLookup.findByIds(anyList())).thenAnswer(invocation -> {
+            List<UUID> ids = invocation.getArgument(0);
+            return ids.stream().collect(Collectors.toMap(id -> id, id -> new IngredientSummary(id, "Test Ingredient")));
+        });
+
         recipeId = UUID.randomUUID();
         getRecipeDto = new GetRecipeDto(recipeId);
 

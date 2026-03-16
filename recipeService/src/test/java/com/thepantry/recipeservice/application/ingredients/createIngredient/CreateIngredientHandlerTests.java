@@ -1,0 +1,59 @@
+package com.thepantry.recipeservice.application.ingredients.createIngredient;
+
+import com.thepantry.recipeservice.application.ingredients.IIngredientRepository;
+import com.thepantry.recipeservice.domains.IUnitConfiguration;
+import com.thepantry.recipeservice.domains.common.BusinessRuleException;
+import com.thepantry.recipeservice.infrastructure.persistence.UnitConfiguration;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CreateIngredientHandlerTests {
+
+    private final IUnitConfiguration unitConfiguration = new UnitConfiguration();
+    private CreateIngredientHandler handler;
+
+    @Mock
+    private IIngredientRepository ingredientRepository;
+
+    @BeforeEach
+    void setUp() {
+        handler = new CreateIngredientHandler(ingredientRepository, unitConfiguration);
+    }
+
+    @Test
+    void handle_ShouldCreateIngredient_WhenRequestIsValid() throws BusinessRuleException {
+        UUID expectedId = UUID.randomUUID();
+        when(ingredientRepository.createIngredient(any())).thenReturn(expectedId);
+
+        CreateIngredientDto result = handler.handle(new CreateIngredientRequest("Salt", "g"));
+
+        assertNotNull(result);
+        assertNotNull(result.ingredientId());
+        verify(ingredientRepository, times(1)).createIngredient(any());
+    }
+
+    @Test
+    void handle_ShouldThrowBusinessRuleException_WhenNameIsTooShort() {
+        assertThrows(BusinessRuleException.class,
+                () -> handler.handle(new CreateIngredientRequest("AB", "g")));
+
+        verify(ingredientRepository, never()).createIngredient(any());
+    }
+
+    @Test
+    void handle_ShouldThrowBusinessRuleException_WhenMeasurementUnitIsInvalid() {
+        assertThrows(BusinessRuleException.class,
+                () -> handler.handle(new CreateIngredientRequest("Salt", "invalid_unit")));
+
+        verify(ingredientRepository, never()).createIngredient(any());
+    }
+}

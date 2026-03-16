@@ -1,5 +1,6 @@
-package com.thepantry.recipeservice.infrastructure.persistence.entities;
+package com.thepantry.recipeservice.infrastructure.ingredients;
 
+import com.thepantry.recipeservice.infrastructure.persistence.entities.MeasurementUnitEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
