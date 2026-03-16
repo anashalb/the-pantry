@@ -19,7 +19,7 @@ public class IngredientEntity {
     @Column(name = "id", nullable = false)
     private Integer id;
 
-    @Column(name = "ingredient_id", nullable = false)
+    @Column(name = "ingredient_id", nullable = false, unique = true)
     private UUID ingredientId;
 
     @Column(name = "name", nullable = false, length = 100)

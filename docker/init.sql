@@ -56,7 +56,7 @@ CREATE TABLE recipes.recipe (
 
 CREATE TABLE recipes.ingredient (
     id                  SERIAL PRIMARY KEY,
-    ingredient_id       UUID         NOT NULL,
+    ingredient_id       UUID         NOT NULL UNIQUE,
     name                VARCHAR(100) NOT NULL,
     measurement_unit_id INTEGER      NOT NULL REFERENCES measurements.measurement_unit (id) ON DELETE SET NULL
 );

@@ -44,32 +44,38 @@ public class ImportRecipeFromUrlHandler {
         ExtractedRecipeData data = recipeExtractor.extract(request.url());
 
         // Build deterministic IDs keyed by extracted ingredient
-        Map<ExtractedIngredient, IngredientId> ingredientIds = data.ingredients().stream()
+        // Key by IngredientId so duplicate ingredient names are collapsed to one entry
+        Map<IngredientId, ExtractedIngredient> uniqueIngredients = data.ingredients().stream()
                 .collect(Collectors.toMap(
-                        i -> i,
                         i -> new IngredientId(UUID.nameUUIDFromBytes(
-                                i.name().toLowerCase().trim().getBytes(StandardCharsets.UTF_8)))));
+                                i.name().toLowerCase().trim().getBytes(StandardCharsets.UTF_8))),
+                        i -> i,
+                        (a, b) -> a));
 
         // Create any ingredients that don't exist yet
         Set<UUID> existingIds = ingredientLookup
-                .findByIds(ingredientIds.values().stream().map(IngredientId::getValue).toList())
+                .findByIds(uniqueIngredients.keySet().stream().map(IngredientId::getValue).toList())
                 .keySet();
 
-        for (Map.Entry<ExtractedIngredient, IngredientId> entry : ingredientIds.entrySet()) {
-            if (!existingIds.contains(entry.getValue().getValue())) {
+        for (Map.Entry<IngredientId, ExtractedIngredient> entry : uniqueIngredients.entrySet()) {
+            if (!existingIds.contains(entry.getKey().getValue())) {
                 Ingredient ingredient = Ingredient.of(
-                        entry.getValue(),
-                        entry.getKey().name(),
-                        entry.getKey().measurementUnit(),
+                        entry.getKey(),
+                        entry.getValue().name(),
+                        entry.getValue().measurementUnit(),
                         unitConfiguration);
                 ingredientRepository.createIngredient(ingredient);
             }
         }
 
+        // Build a reverse lookup for use when constructing RecipeIngredients below
+        Map<String, IngredientId> nameToId = uniqueIngredients.entrySet().stream()
+                .collect(Collectors.toMap(e -> e.getValue().name().toLowerCase().trim(), Map.Entry::getKey));
+
         List<RecipeIngredient> ingredients = data.ingredients().stream().map(i -> {
             try {
                 return RecipeIngredient.of(
-                        new Ingredient(ingredientIds.get(i)),
+                        new Ingredient(nameToId.get(i.name().toLowerCase().trim())),
                         i.preparationMethod(),
                         i.quantity(),
                         MeasurementUnit.of(i.measurementUnit(), unitConfiguration));

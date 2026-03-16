@@ -23,7 +23,8 @@ public class IngredientLookupImpl implements IIngredientLookup {
         return ingredientRepository.findAllByIngredientIdIn(ids).stream()
                 .collect(Collectors.toMap(
                         IngredientEntity::getIngredientId,
-                        e -> new IngredientSummary(e.getIngredientId(), e.getName())
+                        e -> new IngredientSummary(e.getIngredientId(), e.getName()),
+                        (a, b) -> a
                 ));
     }
 }
