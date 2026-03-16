@@ -1,5 +1,6 @@
 package com.thepantry.recipeservice.controllers;
 
+import com.thepantry.recipeservice.application.recipes.upsertRecipe.IngredientNotFoundException;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeDto;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeHandler;
 import com.thepantry.recipeservice.application.recipes.RecipeRequest;
@@ -13,7 +14,6 @@ import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNo
 import com.thepantry.recipeservice.controllers.dtos.responses.ErrorResponse;
 import com.thepantry.recipeservice.controllers.dtos.responses.SuccessResponse;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
-import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -55,6 +55,9 @@ public class RecipeController {
         try {
             UpsertRecipeDto recipe = this.upsertRecipeHandler.handle(recipeRequest, null);
             return ResponseEntity.ok(new SuccessResponse<>(recipe));
+        } catch (IngredientNotFoundException e) {
+            return ResponseEntity.badRequest().body(
+                    new ErrorResponse("BAD_REQUEST", e.getMessage()));
         } catch (BusinessRuleException e) {
             return ResponseEntity.unprocessableEntity().body(
                     new ErrorResponse("RECIPE_NOT_CREATED", e.getMessage()));
@@ -70,6 +73,9 @@ public class RecipeController {
         try {
             UpsertRecipeDto recipe = this.upsertRecipeHandler.handle(recipeRequest, recipeId);
             return ResponseEntity.ok(new SuccessResponse<>(recipe));
+        } catch (IngredientNotFoundException e) {
+            return ResponseEntity.badRequest().body(
+                    new ErrorResponse("BAD_REQUEST", e.getMessage()));
         } catch (BusinessRuleException | RecipeCannotBeUpdatedException e) {
             return ResponseEntity.unprocessableEntity().body(
                     new ErrorResponse("RECIPE_NOT_UPDATED", e.getMessage()));

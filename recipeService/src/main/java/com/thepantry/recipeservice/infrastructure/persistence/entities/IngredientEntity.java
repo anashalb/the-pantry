@@ -6,6 +6,8 @@ import lombok.Setter;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
+import java.util.UUID;
+
 @Getter
 @Setter
 @Entity
@@ -17,7 +19,7 @@ public class IngredientEntity {
     private Integer id;
 
     @Column(name = "ingredient_id", nullable = false)
-    private Integer ingredientId;
+    private UUID ingredientId;
 
     @Column(name = "name", nullable = false, length = 100)
     private String name;

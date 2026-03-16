@@ -91,7 +91,7 @@ public class RecipeRepositoryImpl implements IRecipeRepository {
                 recipeStepRepository.findAllByRecipeIdOrderByStepNumberAsc(recipe.getId());
 
         List<RecipeIngredientDto> ingredientDtos = recipeIngredientEntities.stream()
-                .map(i -> new RecipeIngredientDto(i.getId(), i.getPreparationMethod(), i.getQuantity(), i.getMeasurementUnit()))
+                .map(i -> new RecipeIngredientDto(i.getIngredientId(), null, i.getPreparationMethod(), i.getQuantity(), i.getMeasurementUnit()))
                 .toList();
 
         List<RecipeStepDto> stepDtos = recipeSteps.stream()

@@ -1,5 +1,7 @@
 package com.thepantry.recipeservice.application.recipes.upsertRecipe;
 
+import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
+import com.thepantry.recipeservice.application.ingredients.IngredientSummary;
 import com.thepantry.recipeservice.application.recipes.RecipeRequest;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
 import com.thepantry.recipeservice.application.recipes.RecipeIngredientRequest;
@@ -17,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,11 +32,18 @@ class UpsertRecipeHandlerTests {
     private UpsertRecipeHandler upsertRecipeHandler;
     @Mock
     private IRecipeRepository recipeRepository;
+    @Mock
+    private IIngredientLookup ingredientLookup;
     private RecipeRequest recipeRequest;
 
     @BeforeEach
     void setUp() {
-        this.upsertRecipeHandler = new UpsertRecipeHandler(recipeRepository, unitConfiguration);
+        this.upsertRecipeHandler = new UpsertRecipeHandler(recipeRepository, unitConfiguration, ingredientLookup);
+
+        when(ingredientLookup.findByIds(anyList())).thenAnswer(invocation -> {
+            List<UUID> ids = invocation.getArgument(0);
+            return ids.stream().collect(Collectors.toMap(id -> id, id -> new IngredientSummary(id, "Test Ingredient")));
+        });
 
         recipeRequest = new RecipeRequest(
                 "Test Recipe",
@@ -55,7 +65,7 @@ class UpsertRecipeHandlerTests {
     }
 
     @Test
-    void testHandle_ShouldInvokeCreate_WhenRecipeIdIsNull() throws BusinessRuleException {
+    void testHandle_ShouldInvokeCreate_WhenRecipeIdIsNull() throws BusinessRuleException, IngredientNotFoundException {
         UUID expectedId = UUID.randomUUID();
         when(recipeRepository.createRecipe(any(Recipe.class))).thenReturn(expectedId);
 
@@ -93,7 +103,7 @@ class UpsertRecipeHandlerTests {
     }
 
     @Test
-    void testHandle_ShouldUpdateRecipe_WhenRecipeIdIsNotNull() throws BusinessRuleException {
+    void testHandle_ShouldUpdateRecipe_WhenRecipeIdIsNotNull() throws BusinessRuleException, IngredientNotFoundException {
         UUID expectedId = UUID.randomUUID();
         when(recipeRepository.updateRecipe(any(Recipe.class))).thenReturn(Optional.of(expectedId));
 

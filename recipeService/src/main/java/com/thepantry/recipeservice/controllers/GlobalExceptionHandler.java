@@ -1,6 +1,7 @@
 package com.thepantry.recipeservice.controllers;
 
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import com.thepantry.recipeservice.application.recipes.upsertRecipe.IngredientNotFoundException;
 import com.thepantry.recipeservice.controllers.dtos.responses.ErrorResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,6 +71,11 @@ public class GlobalExceptionHandler {
                 "NOT_FOUND",
                 String.format("Cannot %s %s", ex.getHttpMethod(), ex.getResourcePath()));
         return ResponseEntity.status(404).body(error);
+    }
+
+    @ExceptionHandler(IngredientNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleIngredientNotFoundException(IngredientNotFoundException ex) {
+        return ResponseEntity.badRequest().body(new ErrorResponse("BAD_REQUEST", ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

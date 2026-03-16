@@ -41,8 +41,8 @@ class GetRecipeHandlerTests {
                 15L,
                 45L,
                 (short) 4,
-                List.of(new RecipeIngredientDto(1L, null, 2.0, "cups")),
-                List.of(new RecipeStepDto(1, "Mix all ingredients together."))
+                List.of(new RecipeIngredientDto( UUID.randomUUID(), "Test Ingredient", "Grated", 2.0, "cups")),
+                List.of(new RecipeStepDto( 1, "Mix all ingredients together."))
         );
     }
 
