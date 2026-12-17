@@ -45,7 +45,7 @@ public class GetRecipeHandler {
                     Quantity quantity = quantityFor(i, getRecipeDto.getUnitSystem());
                     return new RecipeIngredientDto(
                             i.getIngredientId(),
-                            ingredientsByIds.getOrDefault(i.getIngredientId(), new IngredientSummary(i.getIngredientId(), "Unknown")).getName(),
+                            ingredientsByIds.get(i.getIngredientId()).getName(),
                             i.getPreparationMethod(),
                             quantity.amount(),
                             quantity.unit()

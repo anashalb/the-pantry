@@ -1,7 +1,6 @@
 package com.thepantry.recipeservice.application.recipes.importRecipeFromUrl;
 
 import com.thepantry.recipeservice.application.common.ITransactionRunner;
-import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
 import com.thepantry.recipeservice.application.ingredients.IIngredientRepository;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeDto;
@@ -16,7 +15,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,9 +35,6 @@ class ImportRecipeFromUrlHandlerTests {
     @Mock
     private IIngredientRepository ingredientRepository;
 
-    @Mock
-    private IIngredientLookup ingredientLookup;
-
     // Runs the work directly and counts how many units of work were started
     private final List<Object> transactions = new java.util.ArrayList<>();
     private final ITransactionRunner transactionRunner = new ITransactionRunner() {
@@ -56,8 +51,7 @@ class ImportRecipeFromUrlHandlerTests {
 
     @BeforeEach
     void setUp() {
-        handler = new ImportRecipeFromUrlHandler(recipeExtractor, recipeRepository, ingredientRepository, ingredientLookup, unitConfiguration, transactionRunner);
-        lenient().when(ingredientLookup.findByIds(any())).thenReturn(Map.of());
+        handler = new ImportRecipeFromUrlHandler(recipeExtractor, recipeRepository, ingredientRepository, unitConfiguration, transactionRunner);
 
         validExtractedData = new ExtractedRecipeData(
                 "Spaghetti Bolognese",
@@ -105,7 +99,7 @@ class ImportRecipeFromUrlHandlerTests {
         handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
 
         assertEquals(1, transactions.size());
-        verify(ingredientRepository, times(3)).createIngredient(any());
+        verify(ingredientRepository, times(3)).saveIfAbsent(any());
         verify(recipeRepository, times(1)).createRecipe(any(Recipe.class));
     }
 
@@ -203,5 +197,52 @@ class ImportRecipeFromUrlHandlerTests {
                 () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
 
         verify(recipeRepository, never()).createRecipe(any());
+    }
+
+    @Test
+    void handle_ShouldStoreAnIngredientOnce_WhenItIsListedUnderDifferentSpellings()
+            throws RecipeExtractionException {
+        ExtractedRecipeData data = new ExtractedRecipeData(
+                "Tomato Salad",
+                "A salad with a lot of tomato",
+                30L, 15L, 45L,
+                (short) 4,
+                List.of(
+                        new ExtractedIngredient("Tomatoes", 4.0, "piece", "sliced"),
+                        new ExtractedIngredient("tomato", 200.0, "g", "diced"),
+                        new ExtractedIngredient("Olive Oil", 2.0, "tbsp", "")),
+                List.of("Combine everything and serve.")
+        );
+        when(recipeExtractor.extract(any())).thenReturn(data);
+        when(recipeRepository.createRecipe(any(Recipe.class))).thenAnswer(invocation -> {
+            Recipe recipe = invocation.getArgument(0);
+            assertEquals(3, recipe.getIngredients().size());
+            assertEquals(
+                    recipe.getIngredients().get(0).getIngredient().getId(),
+                    recipe.getIngredients().get(1).getIngredient().getId());
+            return UUID.randomUUID();
+        });
+
+        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
+
+        verify(ingredientRepository, times(2)).saveIfAbsent(any());
+    }
+
+    @Test
+    void handle_ShouldNotStoreIngredients_WhenTheRecipeBreaksARule() throws RecipeExtractionException {
+        ExtractedRecipeData invalidData = new ExtractedRecipeData(
+                "Ab",
+                "A classic Italian pasta dish",
+                30L, 15L, 45L,
+                (short) 4,
+                List.of(new ExtractedIngredient("spaghetti", 400.0, "g", "")),
+                List.of("Boil salted water and cook spaghetti until al dente.")
+        );
+        when(recipeExtractor.extract(any())).thenReturn(invalidData);
+
+        assertThrows(BusinessRuleException.class,
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+
+        verify(ingredientRepository, never()).saveIfAbsent(any());
     }
 }

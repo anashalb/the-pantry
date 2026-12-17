@@ -1,5 +1,7 @@
 package com.thepantry.recipeservice.infrastructure.recipes;
 
+import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
+import com.thepantry.recipeservice.application.ingredients.IIngredientRepository;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
 import com.thepantry.recipeservice.domains.Ingredient;
@@ -12,6 +14,7 @@ import com.thepantry.recipeservice.infrastructure.units.UnitConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Duration;
@@ -33,6 +36,21 @@ class RecipeRepositoryIntegrationTests {
     @Autowired
     private IRecipeRepository recipeRepository;
 
+    @Autowired
+    private IIngredientRepository ingredientRepository;
+
+    @Autowired
+    private IIngredientLookup ingredientLookup;
+
+    @Autowired
+    private IRecipeCrudRepository recipeCrudRepository;
+
+    /** Stores a uniquely named ingredient and returns its id. */
+    private UUID existingIngredient() {
+        return ingredientRepository.saveIfAbsent(
+                Ingredient.create("ingredient " + UUID.randomUUID(), "g", unitConfiguration));
+    }
+
     private Recipe newRecipe(String name, UUID ingredientId) {
         return Recipe.create(
                 name,
@@ -52,7 +70,7 @@ class RecipeRepositoryIntegrationTests {
 
     @Test
     void createRecipe_ShouldPersistRecipeWithIngredientsAndStepsInOrder() {
-        UUID ingredientId = UUID.randomUUID();
+        UUID ingredientId = existingIngredient();
         UUID recipeId = recipeRepository.createRecipe(newRecipe("Stored Recipe", ingredientId));
 
         Optional<RecipeDetailsDto> stored = recipeRepository.getRecipeDetailsByRecipeId(recipeId);
@@ -72,9 +90,9 @@ class RecipeRepositoryIntegrationTests {
 
     @Test
     void updateRecipe_ShouldReplaceIngredientsAndSteps() {
-        UUID recipeId = recipeRepository.createRecipe(newRecipe("Before Update", UUID.randomUUID()));
+        UUID recipeId = recipeRepository.createRecipe(newRecipe("Before Update", existingIngredient()));
 
-        UUID newIngredientId = UUID.randomUUID();
+        UUID newIngredientId = existingIngredient();
         Recipe updated = Recipe.update(
                 recipeId,
                 "After Update",
@@ -114,11 +132,33 @@ class RecipeRepositoryIntegrationTests {
 
     @Test
     void deleteRecipe_ShouldRemoveRecipeAndItsChildren() {
-        UUID recipeId = recipeRepository.createRecipe(newRecipe("To Delete", UUID.randomUUID()));
+        UUID recipeId = recipeRepository.createRecipe(newRecipe("To Delete", existingIngredient()));
 
         assertTrue(recipeRepository.deleteRecipe(recipeId));
 
         assertTrue(recipeRepository.getRecipeDetailsByRecipeId(recipeId).isEmpty());
         assertFalse(recipeRepository.deleteRecipe(recipeId));
+    }
+
+    @Test
+    void createRecipe_ShouldSaveNothing_WhenAnIngredientDoesNotExist() {
+        long recipesBefore = recipeCrudRepository.count();
+        Recipe recipe = newRecipe("Uses A Missing Ingredient", UUID.randomUUID());
+
+        assertThrows(DataIntegrityViolationException.class, () -> recipeRepository.createRecipe(recipe));
+
+        // The recipe row was inserted before the ingredient row failed; it must have been rolled back
+        assertEquals(recipesBefore, recipeCrudRepository.count());
+        assertTrue(recipeRepository.getRecipeDetailsByRecipeId(recipe.getRecipeId().getValue()).isEmpty());
+    }
+
+    @Test
+    void saveIfAbsent_ShouldKeepTheFirstIngredient_WhenSavedAgain() {
+        String name = "ingredient " + UUID.randomUUID();
+        UUID first = ingredientRepository.saveIfAbsent(Ingredient.create(name, "g", unitConfiguration));
+        UUID second = ingredientRepository.saveIfAbsent(Ingredient.create(name.toUpperCase(), "kg", unitConfiguration));
+
+        assertEquals(first, second);
+        assertEquals(name, ingredientLookup.findByIds(List.of(first)).get(first).getName());
     }
 }

@@ -3,6 +3,7 @@ package com.thepantry.recipeservice.infrastructure.ingredients;
 import com.thepantry.recipeservice.application.ingredients.IIngredientRepository;
 import com.thepantry.recipeservice.domains.Ingredient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -16,13 +17,10 @@ public class IngredientRepositoryImpl implements IIngredientRepository {
     }
 
     @Override
-    public UUID createIngredient(Ingredient ingredient) {
-        IngredientEntity entity = new IngredientEntity();
-        entity.setIngredientId(ingredient.getId().getValue());
-        entity.setName(ingredient.getName());
-        entity.setMeasurementUnit(ingredient.getMeasurementUnit());
-
-        ingredientCrudRepository.save(entity);
-        return ingredient.getId().getValue();
+    @Transactional
+    public UUID saveIfAbsent(Ingredient ingredient) {
+        UUID ingredientId = ingredient.getId().getValue();
+        ingredientCrudRepository.insertIfAbsent(ingredientId, ingredient.getName(), ingredient.getMeasurementUnit());
+        return ingredientId;
     }
 }

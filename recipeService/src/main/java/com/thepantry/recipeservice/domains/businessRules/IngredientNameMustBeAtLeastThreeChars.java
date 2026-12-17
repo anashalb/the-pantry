@@ -14,7 +14,8 @@ public class IngredientNameMustBeAtLeastThreeChars implements IBusinessRule {
 
     @Override
     public boolean isBroken() {
-        return name != null && name.length() < MIN_NAME_CHARS_LENGTH;
+        // An ingredient is identified by its name, so the name is mandatory
+        return name == null || name.trim().length() < MIN_NAME_CHARS_LENGTH;
     }
 
     @Override

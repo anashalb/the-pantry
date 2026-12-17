@@ -21,7 +21,7 @@ public class CreateIngredientHandler {
 
     public CreateIngredientDto handle(CreateIngredientRequest request) throws BusinessRuleException {
         Ingredient ingredient = Ingredient.create(request.name(), request.measurementUnit(), unitConfiguration);
-        UUID ingredientId = ingredientRepository.createIngredient(ingredient);
+        UUID ingredientId = ingredientRepository.saveIfAbsent(ingredient);
         return new CreateIngredientDto(ingredientId);
     }
 }

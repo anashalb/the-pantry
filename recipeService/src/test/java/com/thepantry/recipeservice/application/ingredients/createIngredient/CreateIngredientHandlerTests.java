@@ -32,13 +32,25 @@ class CreateIngredientHandlerTests {
     @Test
     void handle_ShouldCreateIngredient_WhenRequestIsValid() throws BusinessRuleException {
         UUID expectedId = UUID.randomUUID();
-        when(ingredientRepository.createIngredient(any())).thenReturn(expectedId);
+        when(ingredientRepository.saveIfAbsent(any())).thenReturn(expectedId);
 
         CreateIngredientDto result = handler.handle(new CreateIngredientRequest("Salt", "g"));
 
         assertNotNull(result);
         assertNotNull(result.ingredientId());
-        verify(ingredientRepository, times(1)).createIngredient(any());
+        verify(ingredientRepository, times(1)).saveIfAbsent(any());
+    }
+
+    @Test
+    void handle_ShouldGiveDifferentSpellingsOfAnIngredientTheSameId() throws BusinessRuleException {
+        when(ingredientRepository.saveIfAbsent(any()))
+                .thenAnswer(invocation -> invocation.<com.thepantry.recipeservice.domains.Ingredient>getArgument(0)
+                        .getId().getValue());
+
+        UUID first = handler.handle(new CreateIngredientRequest("Tomato", "g")).ingredientId();
+        UUID second = handler.handle(new CreateIngredientRequest("  tomatoes ", "kg")).ingredientId();
+
+        assertEquals(first, second);
     }
 
     @Test
@@ -46,7 +58,7 @@ class CreateIngredientHandlerTests {
         assertThrows(BusinessRuleException.class,
                 () -> handler.handle(new CreateIngredientRequest("AB", "g")));
 
-        verify(ingredientRepository, never()).createIngredient(any());
+        verify(ingredientRepository, never()).saveIfAbsent(any());
     }
 
     @Test
@@ -54,6 +66,6 @@ class CreateIngredientHandlerTests {
         assertThrows(BusinessRuleException.class,
                 () -> handler.handle(new CreateIngredientRequest("Salt", "invalid_unit")));
 
-        verify(ingredientRepository, never()).createIngredient(any());
+        verify(ingredientRepository, never()).saveIfAbsent(any());
     }
 }
