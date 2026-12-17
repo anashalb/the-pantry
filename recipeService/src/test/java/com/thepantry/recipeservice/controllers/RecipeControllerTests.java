@@ -13,10 +13,14 @@ import com.thepantry.recipeservice.application.recipes.getRecipeDetails.GetRecip
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.GetRecipeHandler;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNotFoundException;
+import com.thepantry.recipeservice.application.recipes.RecipeAccessDeniedException;
 import com.thepantry.recipeservice.domains.IUnitConfiguration.UnitSystem;
+import com.thepantry.recipeservice.domains.UserId;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import com.thepantry.recipeservice.domains.common.IBusinessRule;
 import org.junit.jupiter.api.BeforeEach;
+import com.thepantry.recipeservice.infrastructure.security.SecurityConfig;
+import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -42,6 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(RecipeController.class)
+@Import(SecurityConfig.class)
 @ExtendWith(MockitoExtension.class)
 @ActiveProfiles("test")
 class RecipeControllerTests {
@@ -67,6 +72,15 @@ class RecipeControllerTests {
     @MockitoBean
     private ImportRecipeFromUrlHandler importRecipeFromUrlHandler;
 
+
+    private final UUID userId = UUID.randomUUID();
+
+    /** Performs the request as a signed-in user. */
+    private org.springframework.test.web.servlet.ResultActions performSignedIn(
+            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request) throws Exception {
+        return mockMvc.perform(request.with(com.thepantry.recipeservice.support.TestUsers.signedInAs(userId)));
+    }
+
     private UUID recipeId;
     private RecipeDetailsDto recipeDetails;
     private List<RecipeIngredientRequest> recipeIngredients;
@@ -85,7 +99,7 @@ class RecipeControllerTests {
 
         when(getRecipeHandler.handle(any(GetRecipeDto.class))).thenReturn(recipeDetails);
 
-        mockMvc.perform(get("/recipes/{recipeId}", recipeId)
+        performSignedIn(get("/recipes/{recipeId}", recipeId)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.recipe_id").value(recipeId.toString()))
@@ -103,7 +117,7 @@ class RecipeControllerTests {
                 .thenReturn(recipeDetails);
 
         for (String value : List.of("METRIC", "metric")) {
-            mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("unit_system", value))
+            performSignedIn(get("/recipes/{recipeId}", recipeId).param("unit_system", value))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.recipe_id").value(recipeId.toString()));
         }
@@ -114,21 +128,21 @@ class RecipeControllerTests {
         when(getRecipeHandler.handle(argThat(dto -> dto != null && Short.valueOf((short) 8).equals(dto.getServings()))))
                 .thenReturn(recipeDetails);
 
-        mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("servings", "8"))
+        performSignedIn(get("/recipes/{recipeId}", recipeId).param("servings", "8"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.recipe_id").value(recipeId.toString()));
     }
 
     @Test
     void getRecipeById_ShouldReturnBadRequest_WhenServingsIsNotANumber() throws Exception {
-        mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("servings", "lots"))
+        performSignedIn(get("/recipes/{recipeId}", recipeId).param("servings", "lots"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error_code").value("BAD_REQUEST"));
     }
 
     @Test
     void getRecipeById_ShouldReturnBadRequest_WhenUnitSystemIsUnknown() throws Exception {
-        mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("unit_system", "martian"))
+        performSignedIn(get("/recipes/{recipeId}", recipeId).param("unit_system", "martian"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error_code").value("BAD_REQUEST"));
     }
@@ -141,7 +155,7 @@ class RecipeControllerTests {
         when(getRecipeHandler.handle(any(GetRecipeDto.class)))
                 .thenThrow(exception);
 
-        mockMvc.perform(get("/recipes/{recipeId}", recipeId)
+        performSignedIn(get("/recipes/{recipeId}", recipeId)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error_code").value("RECIPE_NOT_FOUND"))
@@ -163,9 +177,9 @@ class RecipeControllerTests {
 
         UpsertRecipeDto createdRecipe = new UpsertRecipeDto(recipeId);
 
-        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(null))).thenReturn(createdRecipe);
+        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(null), eq(new UserId(userId)))).thenReturn(createdRecipe);
 
-        mockMvc.perform(post("/recipes")
+        performSignedIn(post("/recipes")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isOk())
@@ -190,9 +204,9 @@ class RecipeControllerTests {
 
         BusinessRuleException exception = new BusinessRuleException(mockRule);
 
-        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(null))).thenThrow(exception);
+        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(null), eq(new UserId(userId)))).thenThrow(exception);
 
-        mockMvc.perform(post("/recipes")
+        performSignedIn(post("/recipes")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isUnprocessableEntity())
@@ -216,9 +230,9 @@ class RecipeControllerTests {
 
         UpsertRecipeDto updatedRecipe = new UpsertRecipeDto(recipeId);
 
-        when(upsertRecipeHandler.handle(recipeRequest, recipeId)).thenReturn(updatedRecipe);
+        when(upsertRecipeHandler.handle(recipeRequest, recipeId, new UserId(userId))).thenReturn(updatedRecipe);
 
-        mockMvc.perform(put("/recipes/{recipeId}", recipeId)
+        performSignedIn(put("/recipes/{recipeId}", recipeId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isOk())
@@ -241,10 +255,10 @@ class RecipeControllerTests {
 
         RecipeNotFoundException exception = new RecipeNotFoundException(recipeId);
 
-        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(recipeId)))
+        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(recipeId), eq(new UserId(userId))))
                 .thenThrow(exception);
 
-        mockMvc.perform(put("/recipes/{recipeId}", recipeId)
+        performSignedIn(put("/recipes/{recipeId}", recipeId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isNotFound())
@@ -270,10 +284,10 @@ class RecipeControllerTests {
 
         BusinessRuleException exception = new BusinessRuleException(mockRule);
 
-        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(recipeId)))
+        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(recipeId), eq(new UserId(userId))))
                 .thenThrow(exception);
 
-        mockMvc.perform(put("/recipes/{recipeId}", recipeId)
+        performSignedIn(put("/recipes/{recipeId}", recipeId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isUnprocessableEntity())
@@ -287,9 +301,9 @@ class RecipeControllerTests {
                 "New Recipe", "A delicious meal", 20L, 10L, 30L, (short) 2, recipeIngredients, recipeSteps);
 
         IngredientNotFoundException exception = new IngredientNotFoundException(List.of(UUID.randomUUID()));
-        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(null))).thenThrow(exception);
+        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(null), eq(new UserId(userId)))).thenThrow(exception);
 
-        mockMvc.perform(post("/recipes")
+        performSignedIn(post("/recipes")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isBadRequest())
@@ -304,9 +318,9 @@ class RecipeControllerTests {
         when(mockRule.getCode()).thenReturn("RECIPE_NAME_TOO_SHORT");
         BusinessRuleException exception = new BusinessRuleException(mockRule);
 
-        when(importRecipeFromUrlHandler.handle(any())).thenThrow(exception);
+        when(importRecipeFromUrlHandler.handle(any(), eq(new UserId(userId)))).thenThrow(exception);
 
-        mockMvc.perform(post("/recipes/import")
+        performSignedIn(post("/recipes/import")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"url\": \"https://example.com/recipe\"}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -316,10 +330,10 @@ class RecipeControllerTests {
 
     @Test
     void importRecipe_ShouldReturnBadRequest_WhenUrlIsNotAllowed() throws Exception {
-        when(importRecipeFromUrlHandler.handle(any()))
+        when(importRecipeFromUrlHandler.handle(any(), eq(new UserId(userId))))
                 .thenThrow(new InvalidRecipeUrlException("Only http and https URLs can be imported"));
 
-        mockMvc.perform(post("/recipes/import")
+        performSignedIn(post("/recipes/import")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"url\": \"file:///etc/passwd\"}"))
                 .andExpect(status().isBadRequest())
@@ -330,22 +344,72 @@ class RecipeControllerTests {
     @Test
     void deleteRecipe_ShouldReturnSuccessResponse_WhenRecipeIsDeleted() throws Exception {
         UUID recipeId = UUID.randomUUID();
-        DeleteRecipeRequest request = new DeleteRecipeRequest(recipeId);
+        DeleteRecipeRequest request = new DeleteRecipeRequest(recipeId, new UserId(userId));
         when(deleteRecipeHandler.handle(request)).thenReturn(true);
 
-        mockMvc.perform(delete("/recipes/{recipeId}", recipeId))
+        performSignedIn(delete("/recipes/{recipeId}", recipeId))
                 .andExpect(status().isNoContent());
     }
 
     @Test
     void deleteRecipe_ShouldReturnErrorResponse_WhenRecipeNotFound() throws Exception {
         UUID recipeId = UUID.randomUUID();
-        DeleteRecipeRequest request = new DeleteRecipeRequest(recipeId);
+        DeleteRecipeRequest request = new DeleteRecipeRequest(recipeId, new UserId(userId));
         when(deleteRecipeHandler.handle(request)).thenReturn(false);
 
-        mockMvc.perform(delete("/recipes/{recipeId}", recipeId))
+        performSignedIn(delete("/recipes/{recipeId}", recipeId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error_code").value("RECIPE_NOT_DELETED"))
                 .andExpect(jsonPath("$.message").value("Recipe does not exist or could not be deleted"));
+    }
+
+    @Test
+    void getRecipeById_ShouldBePublic() throws Exception {
+        when(getRecipeHandler.handle(any(GetRecipeDto.class))).thenReturn(recipeDetails);
+
+        mockMvc.perform(get("/recipes/{recipeId}", recipeId))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void changingRecipes_ShouldRequireSigningIn() throws Exception {
+        String body = objectMapper.writeValueAsString(new RecipeRequest(
+                "New Recipe", "A delicious meal", 20L, 10L, 30L, (short) 2, recipeIngredients, recipeSteps));
+
+        for (var request : List.of(
+                post("/recipes").contentType(MediaType.APPLICATION_JSON).content(body),
+                put("/recipes/{recipeId}", recipeId).contentType(MediaType.APPLICATION_JSON).content(body),
+                post("/recipes/import").contentType(MediaType.APPLICATION_JSON).content("{\"url\": \"https://example.com\"}"),
+                delete("/recipes/{recipeId}", recipeId))) {
+            mockMvc.perform(request)
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error_code").value("UNAUTHENTICATED"));
+        }
+
+        org.mockito.Mockito.verifyNoInteractions(upsertRecipeHandler, deleteRecipeHandler, importRecipeFromUrlHandler);
+    }
+
+    @Test
+    void updateRecipe_ShouldReturnForbidden_WhenRecipeBelongsToSomeoneElse() throws Exception {
+        RecipeRequest recipeRequest = new RecipeRequest(
+                "Someone Else's", "Not mine to change", 20L, 10L, 30L, (short) 2, recipeIngredients, recipeSteps);
+        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(recipeId), eq(new UserId(userId))))
+                .thenThrow(new RecipeAccessDeniedException(recipeId));
+
+        performSignedIn(put("/recipes/{recipeId}", recipeId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(recipeRequest)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error_code").value("RECIPE_ACCESS_DENIED"));
+    }
+
+    @Test
+    void deleteRecipe_ShouldReturnForbidden_WhenRecipeBelongsToSomeoneElse() throws Exception {
+        when(deleteRecipeHandler.handle(new DeleteRecipeRequest(recipeId, new UserId(userId))))
+                .thenThrow(new RecipeAccessDeniedException(recipeId));
+
+        performSignedIn(delete("/recipes/{recipeId}", recipeId))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error_code").value("RECIPE_ACCESS_DENIED"));
     }
 }

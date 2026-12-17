@@ -142,6 +142,13 @@ public class Recipe extends DomainModel {
                 steps);
     }
 
+    /**
+     * Whether the given user created this recipe. Recipes without a creator belong to no one.
+     */
+    public boolean isOwnedBy(UserId userId) {
+        return createdBy != null && createdBy.equals(userId);
+    }
+
     private void setName(String name) throws BusinessRuleException {
         checkRule(new RecipeNameLengthShouldBeAtLeastThreeChars(name));
         this.name = name;

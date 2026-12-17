@@ -2,6 +2,8 @@ package com.thepantry.recipeservice.controllers;
 
 import com.thepantry.recipeservice.application.units.GetUnitsHandler;
 import com.thepantry.recipeservice.application.units.UnitDto;
+import com.thepantry.recipeservice.infrastructure.security.SecurityConfig;
+import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -17,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UnitController.class)
+@Import(SecurityConfig.class)
 @ActiveProfiles("test")
 class UnitControllerTests {
 

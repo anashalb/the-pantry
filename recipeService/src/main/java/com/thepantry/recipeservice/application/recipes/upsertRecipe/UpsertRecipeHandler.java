@@ -4,6 +4,7 @@ import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
 import com.thepantry.recipeservice.application.ingredients.IngredientSummary;
 import com.thepantry.recipeservice.application.recipes.RecipeRequest;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
+import com.thepantry.recipeservice.application.recipes.RecipeAccessDeniedException;
 import com.thepantry.recipeservice.application.recipes.RecipeIngredientRequest;
 import com.thepantry.recipeservice.application.recipes.RecipeStepRequest;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNotFoundException;
@@ -35,8 +36,13 @@ public class UpsertRecipeHandler {
         this.ingredientLookup = ingredientLookup;
     }
 
-    public UpsertRecipeDto handle(RecipeRequest recipeRequest, UUID recipeId)
-            throws BusinessRuleException, RecipeNotFoundException, IngredientNotFoundException {
+    /**
+     * Creates a recipe owned by {@code userId} when {@code recipeId} is null; otherwise updates
+     * the existing recipe, which only its creator may do.
+     */
+    public UpsertRecipeDto handle(RecipeRequest recipeRequest, UUID recipeId, UserId userId)
+            throws BusinessRuleException, RecipeNotFoundException, RecipeAccessDeniedException,
+            IngredientNotFoundException {
 
         List<UUID> requestedIds = recipeRequest.ingredients().stream()
                 .map(RecipeIngredientRequest::ingredientId)
@@ -76,7 +82,7 @@ public class UpsertRecipeHandler {
                     recipeRequest.servings(),
                     recipeIngredients,
                     recipeSteps,
-                    null
+                    userId
             );
 
             UUID id = this.recipeRepository.createRecipe(recipe);
@@ -85,6 +91,10 @@ public class UpsertRecipeHandler {
 
         Recipe recipe = this.recipeRepository.getRecipe(recipeId)
                 .orElseThrow(() -> new RecipeNotFoundException(recipeId));
+
+        if (!recipe.isOwnedBy(userId)) {
+            throw new RecipeAccessDeniedException(recipeId);
+        }
 
         recipe.update(
                 recipeRequest.name(),

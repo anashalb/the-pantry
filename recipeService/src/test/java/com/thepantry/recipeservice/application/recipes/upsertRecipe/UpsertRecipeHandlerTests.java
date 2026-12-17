@@ -9,7 +9,9 @@ import com.thepantry.recipeservice.application.recipes.RecipeStepRequest;
 import com.thepantry.recipeservice.domains.IUnitConfiguration;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNotFoundException;
 import com.thepantry.recipeservice.domains.Recipe;
+import com.thepantry.recipeservice.application.recipes.RecipeAccessDeniedException;
 import com.thepantry.recipeservice.domains.RecipeId;
+import com.thepantry.recipeservice.domains.UserId;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import com.thepantry.recipeservice.infrastructure.units.UnitConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +41,7 @@ class UpsertRecipeHandlerTests {
     @Mock
     private IIngredientLookup ingredientLookup;
     private RecipeRequest recipeRequest;
+    private final UserId userId = new UserId(UUID.randomUUID());
 
     @BeforeEach
     void setUp() {
@@ -73,12 +76,12 @@ class UpsertRecipeHandlerTests {
         UUID expectedId = UUID.randomUUID();
         when(recipeRepository.createRecipe(any(Recipe.class))).thenReturn(expectedId);
 
-        UpsertRecipeDto result = upsertRecipeHandler.handle(recipeRequest, null);
+        UpsertRecipeDto result = upsertRecipeHandler.handle(recipeRequest, null, userId);
 
         assertNotNull(result);
         assertNotNull(result.recipeId());
 
-        verify(recipeRepository, times(1)).createRecipe(any(Recipe.class));
+        verify(recipeRepository, times(1)).createRecipe(argThat(recipe -> userId.equals(recipe.getCreatedBy())));
     }
 
     @Test
@@ -101,14 +104,14 @@ class UpsertRecipeHandlerTests {
                 ))
         );
 
-        assertThrows(BusinessRuleException.class, () -> upsertRecipeHandler.handle(invalidRequest, null));
+        assertThrows(BusinessRuleException.class, () -> upsertRecipeHandler.handle(invalidRequest, null, userId));
 
         verify(recipeRepository, never()).createRecipe(any(Recipe.class));
     }
 
     private Recipe storedRecipe(UUID recipeId) {
         return Recipe.reconstitute(
-                new RecipeId(recipeId), null, "Stored Recipe", "The recipe before the update",
+                new RecipeId(recipeId), userId, "Stored Recipe", "The recipe before the update",
                 Duration.ofMinutes(5), Duration.ofMinutes(5), Duration.ofMinutes(10), (short) 1,
                 List.of(), List.of());
     }
@@ -127,7 +130,7 @@ class UpsertRecipeHandlerTests {
             return Optional.of(recipeId);
         });
 
-        UpsertRecipeDto result = upsertRecipeHandler.handle(recipeRequest, recipeId);
+        UpsertRecipeDto result = upsertRecipeHandler.handle(recipeRequest, recipeId, userId);
 
         assertEquals(recipeId, result.recipeId());
         verify(recipeRepository, times(1)).updateRecipe(any(Recipe.class));
@@ -139,7 +142,7 @@ class UpsertRecipeHandlerTests {
         UUID recipeId = UUID.randomUUID();
         when(recipeRepository.getRecipe(recipeId)).thenReturn(Optional.empty());
 
-        assertThrows(RecipeNotFoundException.class, () -> upsertRecipeHandler.handle(recipeRequest, recipeId));
+        assertThrows(RecipeNotFoundException.class, () -> upsertRecipeHandler.handle(recipeRequest, recipeId, userId));
 
         verify(recipeRepository, never()).updateRecipe(any(Recipe.class));
     }
@@ -150,7 +153,7 @@ class UpsertRecipeHandlerTests {
         when(recipeRepository.getRecipe(recipeId)).thenReturn(Optional.of(storedRecipe(recipeId)));
         when(recipeRepository.updateRecipe(any(Recipe.class))).thenReturn(Optional.empty());
 
-        assertThrows(RecipeNotFoundException.class, () -> upsertRecipeHandler.handle(recipeRequest, recipeId));
+        assertThrows(RecipeNotFoundException.class, () -> upsertRecipeHandler.handle(recipeRequest, recipeId, userId));
     }
 
     @Test
@@ -160,7 +163,19 @@ class UpsertRecipeHandlerTests {
         RecipeRequest invalidRequest = new RecipeRequest(
                 "ab", "Test description", 30L, 15L, 45L, (short) 4, List.of(), List.of());
 
-        assertThrows(BusinessRuleException.class, () -> upsertRecipeHandler.handle(invalidRequest, recipeId));
+        assertThrows(BusinessRuleException.class, () -> upsertRecipeHandler.handle(invalidRequest, recipeId, userId));
+
+        verify(recipeRepository, never()).updateRecipe(any(Recipe.class));
+    }
+
+    @Test
+    void testHandle_ShouldRefuseTheUpdate_WhenTheRecipeBelongsToSomeoneElse() {
+        UUID recipeId = UUID.randomUUID();
+        when(recipeRepository.getRecipe(recipeId)).thenReturn(Optional.of(storedRecipe(recipeId)));
+        UserId someoneElse = new UserId(UUID.randomUUID());
+
+        assertThrows(RecipeAccessDeniedException.class,
+                () -> upsertRecipeHandler.handle(recipeRequest, recipeId, someoneElse));
 
         verify(recipeRepository, never()).updateRecipe(any(Recipe.class));
     }

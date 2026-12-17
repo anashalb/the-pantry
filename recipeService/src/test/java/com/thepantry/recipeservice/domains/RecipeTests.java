@@ -161,6 +161,21 @@ class RecipeTests {
     }
 
     @Test
+    void isOwnedBy_ShouldBeTrueOnlyForTheCreator() {
+        Recipe recipe = recipeForFour();
+        Recipe withoutCreator = Recipe.reconstitute(
+                new RecipeId(), null, "Old Recipe", "Saved before accounts existed",
+                null, null, null, null, List.of(), List.of());
+
+        assertTrue(recipe.isOwnedBy(creator));
+        assertTrue(recipe.isOwnedBy(new UserId(creator.getValue())));
+        assertFalse(recipe.isOwnedBy(new UserId(UUID.randomUUID())));
+        assertFalse(recipe.isOwnedBy(null));
+        assertFalse(withoutCreator.isOwnedBy(creator));
+        assertFalse(withoutCreator.isOwnedBy(null));
+    }
+
+    @Test
     void collections_ShouldNotBeModifiableFromOutside() {
         Recipe recipe = recipeForFour();
 

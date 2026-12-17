@@ -29,6 +29,9 @@ class BusinessRuleCodesTests {
         expected.put(new MeasurementUnitShouldBeValid("shoes", mock(IUnitConfiguration.class)), "INVALID_MEASUREMENT_UNIT");
         expected.put(new UnitsMustBeConvertible("g", "ml", mock(IUnitConfiguration.class)), "UNITS_NOT_CONVERTIBLE");
         expected.put(new RecipeMustHaveServingsToBeScaled(null), "RECIPE_SERVINGS_UNKNOWN");
+        expected.put(new EmailMustBeValid("nope"), "INVALID_EMAIL");
+        expected.put(new PasswordMustBeAtLeastEightChars("short"), "PASSWORD_TOO_SHORT");
+        expected.put(new PasswordMustBeAtMostSeventyTwoBytes("x"), "PASSWORD_TOO_LONG");
 
         expected.forEach((rule, code) -> assertEquals(code, rule.getCode(), rule.getClass().getSimpleName()));
         assertEquals(expected.size(), expected.values().stream().distinct().count(), "Rule codes must be unique");

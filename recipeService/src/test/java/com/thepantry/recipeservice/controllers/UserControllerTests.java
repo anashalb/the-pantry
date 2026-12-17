@@ -4,7 +4,10 @@ import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.G
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.GetRecipesCreatedByUserHandler;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.PaginatedResult;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
+import com.thepantry.recipeservice.support.TestUsers;
 import org.junit.jupiter.api.BeforeEach;
+import com.thepantry.recipeservice.infrastructure.security.SecurityConfig;
+import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -26,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserController.class)
+@Import(SecurityConfig.class)
 @ExtendWith(MockitoExtension.class)
 @ActiveProfiles("test")
 class UserControllerTests {
@@ -58,6 +62,7 @@ class UserControllerTests {
         when(getRecipesCreatedByUserHandler.handle(any(GetRecipesCreatedByUserDto.class))).thenReturn(mockRecipes);
 
         mockMvc.perform(get("/users/{userId}/recipes", userId)
+                        .with(TestUsers.signedInAs(userId))
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items").isArray())
@@ -77,6 +82,7 @@ class UserControllerTests {
         when(getRecipesCreatedByUserHandler.handle(any(GetRecipesCreatedByUserDto.class))).thenReturn(result);
 
         mockMvc.perform(get("/users/{userId}/recipes", userId)
+                        .with(TestUsers.signedInAs(userId))
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items").isArray())
@@ -84,5 +90,22 @@ class UserControllerTests {
                 .andExpect(jsonPath("$.data.count").value(result.getCount()))
                 .andExpect(jsonPath("$.data.total").value(result.getTotal()));
 
+    }
+
+    @Test
+    void getRecipesCreatedByUser_ShouldReturnForbidden_WhenListingSomeoneElsesRecipes() throws Exception {
+        mockMvc.perform(get("/users/{userId}/recipes", userId)
+                        .with(TestUsers.signedInAs(UUID.randomUUID())))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error_code").value("ACCESS_DENIED"));
+
+        org.mockito.Mockito.verifyNoInteractions(getRecipesCreatedByUserHandler);
+    }
+
+    @Test
+    void getRecipesCreatedByUser_ShouldRequireSigningIn() throws Exception {
+        mockMvc.perform(get("/users/{userId}/recipes", userId))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error_code").value("UNAUTHENTICATED"));
     }
 }

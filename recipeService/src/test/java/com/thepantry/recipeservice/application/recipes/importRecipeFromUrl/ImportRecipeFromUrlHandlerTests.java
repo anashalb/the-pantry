@@ -6,6 +6,7 @@ import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeDto;
 import com.thepantry.recipeservice.domains.IUnitConfiguration;
 import com.thepantry.recipeservice.domains.Recipe;
+import com.thepantry.recipeservice.domains.UserId;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import com.thepantry.recipeservice.infrastructure.units.UnitConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +46,8 @@ class ImportRecipeFromUrlHandlerTests {
         }
     };
 
+    private final UserId userId = new UserId(UUID.randomUUID());
+
     private ImportRecipeFromUrlHandler handler;
 
     private ExtractedRecipeData validExtractedData;
@@ -80,11 +83,11 @@ class ImportRecipeFromUrlHandlerTests {
         when(recipeExtractor.extract(any())).thenReturn(validExtractedData);
         when(recipeRepository.createRecipe(any(Recipe.class))).thenReturn(expectedId);
 
-        UpsertRecipeDto result = handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
+        UpsertRecipeDto result = handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId);
 
         assertNotNull(result);
         assertEquals(expectedId, result.recipeId());
-        verify(recipeRepository, times(1)).createRecipe(any(Recipe.class));
+        verify(recipeRepository, times(1)).createRecipe(argThat(recipe -> userId.equals(recipe.getCreatedBy())));
     }
 
     @Test
@@ -96,7 +99,7 @@ class ImportRecipeFromUrlHandlerTests {
         });
         when(recipeRepository.createRecipe(any(Recipe.class))).thenReturn(UUID.randomUUID());
 
-        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
+        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId);
 
         assertEquals(1, transactions.size());
         verify(ingredientRepository, times(3)).saveIfAbsent(any());
@@ -122,7 +125,7 @@ class ImportRecipeFromUrlHandlerTests {
             return UUID.randomUUID();
         });
 
-        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
+        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId);
 
         verify(recipeRepository, times(1)).createRecipe(any(Recipe.class));
     }
@@ -134,7 +137,7 @@ class ImportRecipeFromUrlHandlerTests {
                 .thenThrow(new RecipeExtractionException("Failed to fetch URL"));
 
         assertThrows(RecipeExtractionException.class,
-                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId));
 
         verify(recipeRepository, never()).createRecipe(any());
     }
@@ -154,7 +157,7 @@ class ImportRecipeFromUrlHandlerTests {
         when(recipeExtractor.extract(any())).thenReturn(invalidData);
 
         assertThrows(BusinessRuleException.class,
-                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId));
 
         verify(recipeRepository, never()).createRecipe(any());
     }
@@ -174,7 +177,7 @@ class ImportRecipeFromUrlHandlerTests {
         when(recipeExtractor.extract(any())).thenReturn(dataWithInvalidUnit);
 
         assertThrows(BusinessRuleException.class,
-                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId));
 
         verify(recipeRepository, never()).createRecipe(any());
     }
@@ -194,7 +197,7 @@ class ImportRecipeFromUrlHandlerTests {
         when(recipeExtractor.extract(any())).thenReturn(dataWithZeroQuantity);
 
         assertThrows(BusinessRuleException.class,
-                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId));
 
         verify(recipeRepository, never()).createRecipe(any());
     }
@@ -223,7 +226,7 @@ class ImportRecipeFromUrlHandlerTests {
             return UUID.randomUUID();
         });
 
-        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
+        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId);
 
         verify(ingredientRepository, times(2)).saveIfAbsent(any());
     }
@@ -241,7 +244,7 @@ class ImportRecipeFromUrlHandlerTests {
         when(recipeExtractor.extract(any())).thenReturn(invalidData);
 
         assertThrows(BusinessRuleException.class,
-                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"), userId));
 
         verify(ingredientRepository, never()).saveIfAbsent(any());
     }

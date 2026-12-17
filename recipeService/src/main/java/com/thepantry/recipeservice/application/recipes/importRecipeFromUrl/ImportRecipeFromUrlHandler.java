@@ -37,18 +37,18 @@ public class ImportRecipeFromUrlHandler {
         this.transactionRunner = transactionRunner;
     }
 
-    public UpsertRecipeDto handle(ImportRecipeFromUrlRequest request)
+    public UpsertRecipeDto handle(ImportRecipeFromUrlRequest request, UserId userId)
             throws RecipeExtractionException, BusinessRuleException {
 
         // Fetching the page and calling the LLM are slow; keep them outside the transaction
         ExtractedRecipeData data = recipeExtractor.extract(request.url());
 
         // New ingredients and the recipe are saved together or not at all
-        UUID id = transactionRunner.inTransaction(() -> saveRecipe(data));
+        UUID id = transactionRunner.inTransaction(() -> saveRecipe(data, userId));
         return new UpsertRecipeDto(id);
     }
 
-    private UUID saveRecipe(ExtractedRecipeData data) {
+    private UUID saveRecipe(ExtractedRecipeData data, UserId userId) {
 
         // An ingredient may be listed twice in a recipe (and may already exist); store each once
         Map<IngredientId, Ingredient> ingredientsById = new LinkedHashMap<>();
@@ -80,7 +80,7 @@ public class ImportRecipeFromUrlHandler {
                 data.servings(),
                 ingredients,
                 steps,
-                null);
+                userId);
 
         ingredientsById.values().forEach(ingredientRepository::saveIfAbsent);
         return recipeRepository.createRecipe(recipe);

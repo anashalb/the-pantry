@@ -4,6 +4,8 @@ import com.thepantry.recipeservice.application.recipes.deleteRecipe.DeleteRecipe
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.GetRecipeHandler;
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.ImportRecipeFromUrlHandler;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.UpsertRecipeHandler;
+import com.thepantry.recipeservice.infrastructure.security.SecurityConfig;
+import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(RecipeController.class)
+@Import(SecurityConfig.class)
 @ExtendWith(MockitoExtension.class)
 @ActiveProfiles("test")
 class GlobalExceptionHandlerTests {
@@ -42,6 +45,14 @@ class GlobalExceptionHandlerTests {
     @MockitoBean
     private ImportRecipeFromUrlHandler importRecipeFromUrlHandler;
 
+    private final UUID userId = UUID.randomUUID();
+
+    /** Performs the request as a signed-in user. */
+    private org.springframework.test.web.servlet.ResultActions performSignedIn(
+            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request) throws Exception {
+        return mockMvc.perform(request.with(com.thepantry.recipeservice.support.TestUsers.signedInAs(userId)));
+    }
+
     @Test
     void shouldReturn400_WhenJsonFieldHasWrongType() throws Exception {
         String body = """
@@ -57,7 +68,7 @@ class GlobalExceptionHandlerTests {
                 }
                 """;
 
-        mockMvc.perform(post("/recipes")
+        performSignedIn(post("/recipes")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isBadRequest())
@@ -67,7 +78,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void shouldReturn400_WhenJsonIsMalformed() throws Exception {
-        mockMvc.perform(post("/recipes")
+        performSignedIn(post("/recipes")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{invalid json}"))
                 .andExpect(status().isBadRequest())
@@ -77,7 +88,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void shouldReturn400_WhenPathVariableHasWrongType() throws Exception {
-        mockMvc.perform(get("/recipes/not-a-uuid")
+        performSignedIn(get("/recipes/not-a-uuid")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error_code").value("BAD_REQUEST"))
@@ -86,7 +97,7 @@ class GlobalExceptionHandlerTests {
 
     @Test
     void shouldReturn404_WhenRouteDoesNotExist() throws Exception {
-        mockMvc.perform(get("/unknown/route")
+        performSignedIn(get("/unknown/route")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error_code").value("NOT_FOUND"));
@@ -96,7 +107,7 @@ class GlobalExceptionHandlerTests {
     void shouldReturn500_WhenUnhandledExceptionIsThrown() throws Exception {
         when(getRecipeHandler.handle(any())).thenThrow(new RuntimeException("Unexpected failure"));
 
-        mockMvc.perform(get("/recipes/{recipeId}", UUID.randomUUID())
+        performSignedIn(get("/recipes/{recipeId}", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.error_code").value("INTERNAL_SERVER_ERROR"))

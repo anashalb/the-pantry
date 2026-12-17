@@ -14,6 +14,8 @@ import com.thepantry.recipeservice.controllers.dtos.responses.ErrorResponse;
 import com.thepantry.recipeservice.controllers.dtos.responses.SuccessResponse;
 import com.thepantry.recipeservice.domains.IUnitConfiguration.UnitSystem;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -48,34 +50,36 @@ public class RecipeController {
     }
 
     @PostMapping(value = "")
-    public ResponseEntity<?> createRecipe(@RequestBody RecipeRequest recipeRequest) {
+    public ResponseEntity<?> createRecipe(
+            @RequestBody RecipeRequest recipeRequest,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        //TODO: Map user to the recipe
-        UpsertRecipeDto recipe = this.upsertRecipeHandler.handle(recipeRequest, null);
+        UpsertRecipeDto recipe = this.upsertRecipeHandler.handle(recipeRequest, null, CurrentUser.from(jwt));
         return ResponseEntity.ok(new SuccessResponse<>(recipe));
     }
 
     @PutMapping(value = "/{recipeId}")
     public ResponseEntity<?> updateRecipe(
             @RequestBody RecipeRequest recipeRequest,
-            @PathVariable UUID recipeId) {
+            @PathVariable UUID recipeId,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        //TODO: Map user to the recipe
-        UpsertRecipeDto recipe = this.upsertRecipeHandler.handle(recipeRequest, recipeId);
+        UpsertRecipeDto recipe = this.upsertRecipeHandler.handle(recipeRequest, recipeId, CurrentUser.from(jwt));
         return ResponseEntity.ok(new SuccessResponse<>(recipe));
     }
 
     @PostMapping("/import")
-    public ResponseEntity<?> importRecipe(@RequestBody ImportRecipeFromUrlRequest request) {
-        UpsertRecipeDto result = importRecipeFromUrlHandler.handle(request);
+    public ResponseEntity<?> importRecipe(
+            @RequestBody ImportRecipeFromUrlRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        UpsertRecipeDto result = importRecipeFromUrlHandler.handle(request, CurrentUser.from(jwt));
         return ResponseEntity.ok(new SuccessResponse<>(result));
     }
 
     @DeleteMapping("/{recipeId}")
-    public ResponseEntity<?> deleteRecipe(@PathVariable UUID recipeId) {
+    public ResponseEntity<?> deleteRecipe(@PathVariable UUID recipeId, @AuthenticationPrincipal Jwt jwt) {
 
-        //TODO: Check that user can delete the recipe
-        DeleteRecipeRequest deleteRecipeRequest = new DeleteRecipeRequest(recipeId);
+        DeleteRecipeRequest deleteRecipeRequest = new DeleteRecipeRequest(recipeId, CurrentUser.from(jwt));
         boolean isDeleted = this.deleteRecipeHandler.handle(deleteRecipeRequest);
         if (isDeleted) {
             return ResponseEntity.noContent().build();

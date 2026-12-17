@@ -3,8 +3,11 @@ package com.thepantry.recipeservice.controllers;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.InvalidRecipeUrlException;
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.RecipeExtractionException;
+import com.thepantry.recipeservice.application.recipes.RecipeAccessDeniedException;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNotFoundException;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.IngredientNotFoundException;
+import com.thepantry.recipeservice.application.users.login.InvalidCredentialsException;
+import com.thepantry.recipeservice.application.users.registerUser.EmailAlreadyRegisteredException;
 import com.thepantry.recipeservice.controllers.dtos.responses.ErrorResponse;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import org.slf4j.Logger;
@@ -86,6 +89,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RecipeNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleRecipeNotFoundException(RecipeNotFoundException ex) {
         return ResponseEntity.status(404).body(new ErrorResponse("RECIPE_NOT_FOUND", ex.getMessage()));
+    }
+
+    @ExceptionHandler(RecipeAccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleRecipeAccessDeniedException(RecipeAccessDeniedException ex) {
+        return ResponseEntity.status(403).body(new ErrorResponse("RECIPE_ACCESS_DENIED", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCredentialsException(InvalidCredentialsException ex) {
+        return ResponseEntity.status(401).body(new ErrorResponse("INVALID_CREDENTIALS", ex.getMessage()));
+    }
+
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
+    public ResponseEntity<ErrorResponse> handleEmailAlreadyRegisteredException(EmailAlreadyRegisteredException ex) {
+        return ResponseEntity.status(409).body(new ErrorResponse("EMAIL_ALREADY_REGISTERED", ex.getMessage()));
     }
 
     @ExceptionHandler(IngredientNotFoundException.class)
