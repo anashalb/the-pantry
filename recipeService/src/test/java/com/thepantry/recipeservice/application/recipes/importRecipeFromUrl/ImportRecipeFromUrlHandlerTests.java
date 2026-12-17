@@ -139,7 +139,7 @@ class ImportRecipeFromUrlHandlerTests {
     }
 
     @Test
-    void handle_ShouldThrowRuntimeException_WhenExtractedIngredientHasInvalidUnit()
+    void handle_ShouldThrowBusinessRuleException_WhenExtractedIngredientHasInvalidUnit()
             throws RecipeExtractionException {
         ExtractedRecipeData dataWithInvalidUnit = new ExtractedRecipeData(
                 "Spaghetti Bolognese",
@@ -151,6 +151,26 @@ class ImportRecipeFromUrlHandlerTests {
         );
 
         when(recipeExtractor.extract(any())).thenReturn(dataWithInvalidUnit);
+
+        assertThrows(BusinessRuleException.class,
+                () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));
+
+        verify(recipeRepository, never()).createRecipe(any());
+    }
+
+    @Test
+    void handle_ShouldThrowBusinessRuleException_WhenExtractedIngredientHasZeroQuantity()
+            throws RecipeExtractionException {
+        ExtractedRecipeData dataWithZeroQuantity = new ExtractedRecipeData(
+                "Spaghetti Bolognese",
+                "A classic Italian pasta dish",
+                30L, 15L, 45L,
+                (short) 4,
+                List.of(new ExtractedIngredient("spaghetti", 0.0, "g", "")),
+                List.of("Boil salted water and cook spaghetti until al dente.")
+        );
+
+        when(recipeExtractor.extract(any())).thenReturn(dataWithZeroQuantity);
 
         assertThrows(BusinessRuleException.class,
                 () -> handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe")));

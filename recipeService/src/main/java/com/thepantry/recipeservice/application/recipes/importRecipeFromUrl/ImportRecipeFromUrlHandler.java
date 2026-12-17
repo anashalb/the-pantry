@@ -72,26 +72,17 @@ public class ImportRecipeFromUrlHandler {
         Map<String, IngredientId> nameToId = uniqueIngredients.entrySet().stream()
                 .collect(Collectors.toMap(e -> e.getValue().name().toLowerCase().trim(), Map.Entry::getKey));
 
-        List<RecipeIngredient> ingredients = data.ingredients().stream().map(i -> {
-            try {
-                return RecipeIngredient.of(
+        List<RecipeIngredient> ingredients = data.ingredients().stream()
+                .map(i -> RecipeIngredient.of(
                         new Ingredient(nameToId.get(i.name().toLowerCase().trim())),
                         i.preparationMethod(),
                         i.quantity(),
-                        MeasurementUnit.of(i.measurementUnit(), unitConfiguration));
-            } catch (BusinessRuleException e) {
-                throw new RuntimeException(e);
-            }
-        }).toList();
+                        MeasurementUnit.of(i.measurementUnit(), unitConfiguration)))
+                .toList();
 
         List<RecipeStep> steps = data.steps().stream()
-                .map(s -> {
-                    try {
-                        return RecipeStep.of(s);
-                    } catch (BusinessRuleException e) {
-                        throw new RuntimeException(e);
-                    }
-                }).toList();
+                .map(RecipeStep::of)
+                .toList();
 
         Recipe recipe = Recipe.create(
                 data.name(),

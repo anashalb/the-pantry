@@ -156,7 +156,7 @@ class RecipeControllerTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error_code").value("RECIPE_NOT_CREATED"))
+                .andExpect(jsonPath("$.error_code").value("BUSINESS_RULE_VIOLATION"))
                 .andExpect(jsonPath("$.message").value(exception.getMessage()));
     }
 
@@ -236,7 +236,39 @@ class RecipeControllerTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error_code").value("RECIPE_NOT_UPDATED"))
+                .andExpect(jsonPath("$.error_code").value("BUSINESS_RULE_VIOLATION"))
+                .andExpect(jsonPath("$.message").value(exception.getMessage()));
+    }
+
+    @Test
+    void createRecipe_ShouldReturnBadRequest_WhenIngredientIsNotFound() throws Exception {
+        RecipeRequest recipeRequest = new RecipeRequest(
+                "New Recipe", "A delicious meal", 20L, 10L, 30L, (short) 2, recipeIngredients, recipeSteps);
+
+        IngredientNotFoundException exception = new IngredientNotFoundException(List.of(UUID.randomUUID()));
+        when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(null))).thenThrow(exception);
+
+        mockMvc.perform(post("/recipes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(recipeRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error_code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value(exception.getMessage()));
+    }
+
+    @Test
+    void importRecipe_ShouldReturnUnprocessableEntity_WhenBusinessRuleExceptionIsThrown() throws Exception {
+        IBusinessRule mockRule = mock(IBusinessRule.class);
+        when(mockRule.getMessage()).thenReturn("Imported recipe violated a rule");
+        BusinessRuleException exception = new BusinessRuleException(mockRule);
+
+        when(importRecipeFromUrlHandler.handle(any())).thenThrow(exception);
+
+        mockMvc.perform(post("/recipes/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"https://example.com/recipe\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error_code").value("BUSINESS_RULE_VIOLATION"))
                 .andExpect(jsonPath("$.message").value(exception.getMessage()));
     }
 
