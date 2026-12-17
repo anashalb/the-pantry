@@ -43,6 +43,8 @@ export interface RecipeDetailsDto {
   servings: number;
   ingredients: RecipeIngredientDto[];
   steps: RecipeStepDto[];
+  /** Id of the user who created the recipe; only they can change it. */
+  created_by: string | null;
 }
 
 export interface UserRecipeDto {
@@ -85,6 +87,19 @@ export interface UnitDto {
 }
 
 export type UnitSystem = "METRIC" | "IMPERIAL";
+
+export interface Credentials {
+  email: string;
+  password: string;
+}
+
+export interface AuthDto {
+  user_id: string;
+  access_token: string;
+  token_type: string;
+  /** Seconds until the access token expires. */
+  expires_in: number;
+}
 
 export interface ImportRecipeRequest {
   url: string;

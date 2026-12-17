@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { SessionMenu } from "@/components/session-menu";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -24,6 +25,7 @@ export default function RootLayout({
               <a href="/" className="font-semibold text-lg tracking-tight">
                 🍳 The Pantry
               </a>
+              <SessionMenu />
             </div>
           </header>
           <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-8">

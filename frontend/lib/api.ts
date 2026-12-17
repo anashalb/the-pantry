@@ -9,16 +9,20 @@ import type {
   ImportRecipeRequest,
   UnitDto,
   UnitSystem,
+  Credentials,
+  AuthDto,
   ApiError,
 } from "./types";
+import { clearSession, readSession } from "./session";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
+  const session = readSession();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (session) headers.Authorization = `Bearer ${session.token}`;
+
+  const res = await fetch(`${BASE_URL}${path}`, { headers, ...init });
 
   if (res.status === 204) return undefined as T;
 
@@ -26,14 +30,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const err = json as ApiError;
+    // The token was rejected (expired, or the server restarted): go back to the sign-in form
+    if (res.status === 401 && err.error_code === "UNAUTHENTICATED" && session) {
+      clearSession();
+    }
     throw new Error(err.message ?? "An unexpected error occurred");
   }
 
   return json.data as T;
 }
 
-// Recipes
 export const api = {
+  auth: {
+    register: (body: Credentials): Promise<AuthDto> =>
+      request("/auth/register", { method: "POST", body: JSON.stringify(body) }),
+
+    login: (body: Credentials): Promise<AuthDto> =>
+      request("/auth/login", { method: "POST", body: JSON.stringify(body) }),
+  },
+
   recipes: {
     list: (
       userId: string,

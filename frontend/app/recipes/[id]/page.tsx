@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { useSession } from "@/hooks/use-session";
 import type { RecipeDetailsDto, UnitSystem } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,7 @@ export default function RecipeDetailPage() {
   const [loading, setLoading] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const { session } = useSession();
   const [unitSystem, setUnitSystem] = useState<UnitSystem | undefined>(undefined);
   // undefined shows the recipe's own number of servings
   const [servings, setServings] = useState<number | undefined>(undefined);
@@ -81,6 +83,9 @@ export default function RecipeDetailPage() {
   if (loading) return <DetailSkeleton />;
   if (!recipe) return <p className="text-muted-foreground">Recipe not found.</p>;
 
+  // Only the creator can change a recipe; the server enforces this too
+  const isOwner = !!session && recipe.created_by === session.userId;
+
   return (
     <div className="max-w-2xl space-y-8">
       {/* Header */}
@@ -97,18 +102,20 @@ export default function RecipeDetailPage() {
             <p className="text-muted-foreground">{recipe.description}</p>
           )}
         </div>
-        <div className="flex gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={() => router.push(`/recipes/${id}/edit`)}>
-            Edit
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => setDeleteOpen(true)}
-          >
-            Delete
-          </Button>
-        </div>
+        {isOwner && (
+          <div className="flex gap-2 shrink-0">
+            <Button variant="outline" size="sm" onClick={() => router.push(`/recipes/${id}/edit`)}>
+              Edit
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+            >
+              Delete
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Stats */}

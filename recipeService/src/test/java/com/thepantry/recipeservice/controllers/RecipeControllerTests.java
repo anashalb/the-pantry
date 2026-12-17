@@ -89,7 +89,7 @@ class RecipeControllerTests {
     @BeforeEach
     void setUp() {
         recipeId = UUID.randomUUID();
-        recipeDetails = new RecipeDetailsDto(recipeId, "Test Recipe", "Description", 30L, 15L, 45L, (short) 4, null, null);
+        recipeDetails = new RecipeDetailsDto(recipeId, "Test Recipe", "Description", 30L, 15L, 45L, (short) 4, null, null, null);
         recipeIngredients = new ArrayList<>();
         recipeSteps = new ArrayList<>();
     }

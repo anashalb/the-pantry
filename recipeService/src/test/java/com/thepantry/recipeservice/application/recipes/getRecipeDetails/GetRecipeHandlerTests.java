@@ -11,6 +11,7 @@ import com.thepantry.recipeservice.domains.Recipe;
 import com.thepantry.recipeservice.domains.RecipeId;
 import com.thepantry.recipeservice.domains.RecipeIngredient;
 import com.thepantry.recipeservice.domains.RecipeStep;
+import com.thepantry.recipeservice.domains.UserId;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import com.thepantry.recipeservice.infrastructure.units.UnitConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,7 @@ class GetRecipeHandlerTests {
     private UUID recipeId;
     private UUID flourId;
     private Recipe recipe;
+    private final UserId creator = new UserId(UUID.randomUUID());
 
     private static RecipeIngredient ingredient(UUID id, String preparation, double quantity, String unit) {
         return RecipeIngredient.reconstitute(
@@ -63,7 +65,7 @@ class GetRecipeHandlerTests {
 
         recipe = Recipe.reconstitute(
                 new RecipeId(recipeId),
-                null,
+                creator,
                 "Test Recipe",
                 "Delicious test recipe",
                 Duration.ofMinutes(30),
@@ -90,6 +92,7 @@ class GetRecipeHandlerTests {
         assertEquals(15, result.getPreparationTimeMinutes());
         assertEquals(45, result.getReadyInTimeMinutes());
         assertEquals((short) 4, result.getServings());
+        assertEquals(creator.getValue(), result.getCreatedBy());
 
         RecipeIngredientDto flour = result.getIngredients().getFirst();
         assertEquals(3, result.getIngredients().size());

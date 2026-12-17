@@ -73,7 +73,8 @@ public class GetRecipeHandler {
                 toMinutes(recipe.getReadyInTimeMinutes()),
                 recipe.getServings(),
                 ingredients,
-                steps
+                steps,
+                recipe.getCreatedBy() == null ? null : recipe.getCreatedBy().getValue()
         );
     }
 

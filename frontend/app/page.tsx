@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import type { UserRecipeDto } from "@/lib/types";
-import { useUserId } from "@/hooks/use-user-id";
+import { useSession } from "@/hooks/use-session";
+import { AuthForm } from "@/components/auth-form";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,8 +58,8 @@ function LoadingSkeleton() {
 
 export default function HomePage() {
   const router = useRouter();
-  const { userId, setUserId } = useUserId();
-  const [inputId, setInputId] = useState("");
+  const { session, ready } = useSession();
+  const userId = session?.userId;
   const [recipes, setRecipes] = useState<UserRecipeDto[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -84,44 +83,14 @@ export default function HomePage() {
     if (userId) fetchRecipes(userId, page);
   }, [userId, page, fetchRecipes]);
 
-  function handleSetUserId(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = inputId.trim();
-    if (!trimmed) return;
-    setUserId(trimmed);
-  }
-
   function handleImported(recipeId: string) {
     router.push(`/recipes/${recipeId}`);
   }
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
-  if (!userId) {
-    return (
-      <div className="max-w-sm mx-auto mt-16 space-y-4">
-        <h1 className="text-2xl font-bold text-center">Welcome to The Pantry</h1>
-        <p className="text-muted-foreground text-center text-sm">
-          Enter your user ID to get started.
-        </p>
-        <form onSubmit={handleSetUserId} className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="user-id">User ID (UUID)</Label>
-            <Input
-              id="user-id"
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              value={inputId}
-              onChange={(e) => setInputId(e.target.value)}
-              required
-            />
-          </div>
-          <Button type="submit" className="w-full">
-            Get started
-          </Button>
-        </form>
-      </div>
-    );
-  }
+  if (!ready) return null;
+  if (!session) return <AuthForm />;
 
   return (
     <div className="space-y-6">

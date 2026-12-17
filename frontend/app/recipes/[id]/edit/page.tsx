@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import type { RecipeDetailsDto } from "@/lib/types";
 import { RecipeForm } from "@/components/recipe-form";
+import { RequireSession } from "@/components/require-session";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function EditRecipePage() {
@@ -34,9 +35,11 @@ export default function EditRecipePage() {
   if (!recipe) return <p className="text-muted-foreground">Recipe not found.</p>;
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold">Edit Recipe</h1>
-      <RecipeForm initial={recipe} recipeId={id} />
-    </div>
+    <RequireSession>
+      <div className="max-w-2xl space-y-6">
+        <h1 className="text-2xl font-bold">Edit Recipe</h1>
+        <RecipeForm initial={recipe} recipeId={id} />
+      </div>
+    </RequireSession>
   );
 }
