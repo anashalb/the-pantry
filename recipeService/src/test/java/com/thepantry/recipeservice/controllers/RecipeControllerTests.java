@@ -13,6 +13,7 @@ import com.thepantry.recipeservice.application.recipes.getRecipeDetails.GetRecip
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.GetRecipeHandler;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNotFoundException;
+import com.thepantry.recipeservice.domains.IUnitConfiguration.UnitSystem;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import com.thepantry.recipeservice.domains.common.IBusinessRule;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -93,6 +95,25 @@ class RecipeControllerTests {
                 .andExpect(jsonPath("$.data.preparation_time_minutes").value(15))
                 .andExpect(jsonPath("$.data.ready_in_time_minutes").value(45))
                 .andExpect(jsonPath("$.data.servings").value(4));
+    }
+
+    @Test
+    void getRecipeById_ShouldPassUnitSystemToHandler_WhenRequested() throws Exception {
+        when(getRecipeHandler.handle(argThat(dto -> dto != null && dto.getUnitSystem() == UnitSystem.METRIC)))
+                .thenReturn(recipeDetails);
+
+        for (String value : List.of("METRIC", "metric")) {
+            mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("unit_system", value))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.recipe_id").value(recipeId.toString()));
+        }
+    }
+
+    @Test
+    void getRecipeById_ShouldReturnBadRequest_WhenUnitSystemIsUnknown() throws Exception {
+        mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("unit_system", "martian"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error_code").value("BAD_REQUEST"));
     }
 
     @Test

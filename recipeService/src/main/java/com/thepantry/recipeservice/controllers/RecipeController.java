@@ -12,6 +12,7 @@ import com.thepantry.recipeservice.application.recipes.getRecipeDetails.GetRecip
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
 import com.thepantry.recipeservice.controllers.dtos.responses.ErrorResponse;
 import com.thepantry.recipeservice.controllers.dtos.responses.SuccessResponse;
+import com.thepantry.recipeservice.domains.IUnitConfiguration.UnitSystem;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,8 +39,10 @@ public class RecipeController {
     }
 
     @GetMapping("/{recipeId}")
-    public ResponseEntity<?> getRecipeById(@PathVariable UUID recipeId) {
-        RecipeDetailsDto recipeDetails = getRecipeHandler.handle(new GetRecipeDto(recipeId));
+    public ResponseEntity<?> getRecipeById(
+            @PathVariable UUID recipeId,
+            @RequestParam(name = "unit_system", required = false) UnitSystem unitSystem) {
+        RecipeDetailsDto recipeDetails = getRecipeHandler.handle(new GetRecipeDto(recipeId, unitSystem));
         return ResponseEntity.ok(new SuccessResponse<>(recipeDetails));
     }
 

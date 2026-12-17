@@ -16,44 +16,44 @@ public class UnitConfiguration implements IUnitConfiguration {
     private static final Map<String, UnitInfo> UNITS = new LinkedHashMap<>();
 
     static {
-        // Volume - Metric
-        register("ml", "milliliter", UnitType.VOLUME, UnitSystem.METRIC);
-        register("dl", "deciliter", UnitType.VOLUME, UnitSystem.METRIC);
-        register("l", "liter", UnitType.VOLUME, UnitSystem.METRIC);
+        // Volume - Metric (base unit: ml)
+        register("ml", "milliliter", UnitType.VOLUME, UnitSystem.METRIC, 1.0, true);
+        register("dl", "deciliter", UnitType.VOLUME, UnitSystem.METRIC, 100.0, false);
+        register("l", "liter", UnitType.VOLUME, UnitSystem.METRIC, 1000.0, true);
 
-        // Volume - Imperial
-        register("tsp", "teaspoon", UnitType.VOLUME, UnitSystem.IMPERIAL);
-        register("tbsp", "tablespoon", UnitType.VOLUME, UnitSystem.IMPERIAL);
-        register("fl oz", "fluid ounce", UnitType.VOLUME, UnitSystem.IMPERIAL);
-        register("gill", "gill", UnitType.VOLUME, UnitSystem.IMPERIAL);
-        register("cup", "cup", UnitType.VOLUME, UnitSystem.IMPERIAL);
-        register("pt", "pint", UnitType.VOLUME, UnitSystem.IMPERIAL);
-        register("qt", "quart", UnitType.VOLUME, UnitSystem.IMPERIAL);
-        register("gal", "gallon", UnitType.VOLUME, UnitSystem.IMPERIAL);
+        // Volume - US customary (base unit: ml)
+        register("tsp", "teaspoon", UnitType.VOLUME, UnitSystem.IMPERIAL, 4.92892159375, true);
+        register("tbsp", "tablespoon", UnitType.VOLUME, UnitSystem.IMPERIAL, 14.78676478125, true);
+        register("fl oz", "fluid ounce", UnitType.VOLUME, UnitSystem.IMPERIAL, 29.5735295625, false);
+        register("gill", "gill", UnitType.VOLUME, UnitSystem.IMPERIAL, 118.29411825, false);
+        register("cup", "cup", UnitType.VOLUME, UnitSystem.IMPERIAL, 236.5882365, true);
+        register("pt", "pint", UnitType.VOLUME, UnitSystem.IMPERIAL, 473.176473, false);
+        register("qt", "quart", UnitType.VOLUME, UnitSystem.IMPERIAL, 946.352946, false);
+        register("gal", "gallon", UnitType.VOLUME, UnitSystem.IMPERIAL, 3785.411784, false);
 
-        // Weight - Metric
-        register("mg", "milligram", UnitType.WEIGHT, UnitSystem.METRIC);
-        register("g", "gram", UnitType.WEIGHT, UnitSystem.METRIC);
-        register("kg", "kilogram", UnitType.WEIGHT, UnitSystem.METRIC);
+        // Weight - Metric (base unit: g)
+        register("mg", "milligram", UnitType.WEIGHT, UnitSystem.METRIC, 0.001, false);
+        register("g", "gram", UnitType.WEIGHT, UnitSystem.METRIC, 1.0, true);
+        register("kg", "kilogram", UnitType.WEIGHT, UnitSystem.METRIC, 1000.0, true);
 
-        // Weight - Imperial
-        register("oz", "ounce", UnitType.WEIGHT, UnitSystem.IMPERIAL);
-        register("lb", "pound", UnitType.WEIGHT, UnitSystem.IMPERIAL);
+        // Weight - Imperial (base unit: g)
+        register("oz", "ounce", UnitType.WEIGHT, UnitSystem.IMPERIAL, 28.349523125, true);
+        register("lb", "pound", UnitType.WEIGHT, UnitSystem.IMPERIAL, 453.59237, true);
 
-        // Count - not tied to a measurement system
-        register("piece", "piece", UnitType.COUNT, UnitSystem.UNIVERSAL);
-        register("slice", "slice", UnitType.COUNT, UnitSystem.UNIVERSAL);
-        register("clove", "clove", UnitType.COUNT, UnitSystem.UNIVERSAL);
-        register("pinch", "pinch", UnitType.COUNT, UnitSystem.UNIVERSAL);
-        register("dash", "dash", UnitType.COUNT, UnitSystem.UNIVERSAL);
-        register("handful", "handful", UnitType.COUNT, UnitSystem.UNIVERSAL);
-        register("bunch", "bunch", UnitType.COUNT, UnitSystem.UNIVERSAL);
-        register("can", "can", UnitType.COUNT, UnitSystem.UNIVERSAL);
-        register("package", "package", UnitType.COUNT, UnitSystem.UNIVERSAL);
+        // Count - not tied to a measurement system and not convertible
+        for (String unit : List.of("piece", "slice", "clove", "pinch", "dash", "handful", "bunch", "can", "package")) {
+            register(unit, unit, UnitType.COUNT, UnitSystem.UNIVERSAL, null, false);
+        }
     }
 
-    private static void register(String shortName, String longName, UnitType type, UnitSystem system) {
-        UNITS.put(shortName, new UnitInfo(shortName, longName, type, system));
+    private static void register(
+            String shortName,
+            String longName,
+            UnitType type,
+            UnitSystem system,
+            Double toBaseFactor,
+            boolean preferredForDisplay) {
+        UNITS.put(shortName, new UnitInfo(shortName, longName, type, system, toBaseFactor, preferredForDisplay));
     }
 
     @Override

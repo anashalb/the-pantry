@@ -17,8 +17,9 @@ class GetUnitsHandlerTests {
         List<UnitDto> units = handler.handle();
 
         assertEquals(unitConfiguration.getAllUnits().size(), units.size());
-        assertTrue(units.contains(new UnitDto("g", "gram", "WEIGHT", "METRIC")));
-        assertTrue(units.contains(new UnitDto("cup", "cup", "VOLUME", "IMPERIAL")));
-        assertTrue(units.contains(new UnitDto("piece", "piece", "COUNT", "UNIVERSAL")));
+        assertTrue(units.contains(new UnitDto("g", "gram", "WEIGHT", "METRIC", "g", 1.0)));
+        assertTrue(units.contains(new UnitDto("kg", "kilogram", "WEIGHT", "METRIC", "g", 1000.0)));
+        assertTrue(units.contains(new UnitDto("cup", "cup", "VOLUME", "IMPERIAL", "ml", 236.5882365)));
+        assertTrue(units.contains(new UnitDto("piece", "piece", "COUNT", "UNIVERSAL", null, null)));
     }
 }

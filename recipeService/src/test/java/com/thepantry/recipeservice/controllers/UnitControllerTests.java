@@ -29,8 +29,8 @@ class UnitControllerTests {
     @Test
     void getUnits_ShouldReturnUnitsInSnakeCase() throws Exception {
         when(getUnitsHandler.handle()).thenReturn(List.of(
-                new UnitDto("fl oz", "fluid ounce", "VOLUME", "IMPERIAL"),
-                new UnitDto("piece", "piece", "COUNT", "UNIVERSAL")));
+                new UnitDto("fl oz", "fluid ounce", "VOLUME", "IMPERIAL", "ml", 29.5735295625),
+                new UnitDto("piece", "piece", "COUNT", "UNIVERSAL", null, null)));
 
         mockMvc.perform(get("/units"))
                 .andExpect(status().isOk())
@@ -38,6 +38,9 @@ class UnitControllerTests {
                 .andExpect(jsonPath("$.data[0].short_name").value("fl oz"))
                 .andExpect(jsonPath("$.data[0].long_name").value("fluid ounce"))
                 .andExpect(jsonPath("$.data[0].type").value("VOLUME"))
+                .andExpect(jsonPath("$.data[0].base_unit").value("ml"))
+                .andExpect(jsonPath("$.data[0].to_base_factor").value(29.5735295625))
+                .andExpect(jsonPath("$.data[1].to_base_factor").doesNotExist())
                 .andExpect(jsonPath("$.data[1].system").value("UNIVERSAL"));
     }
 }

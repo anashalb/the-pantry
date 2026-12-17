@@ -20,7 +20,9 @@ public class GetUnitsHandler {
                         unit.shortName(),
                         unit.longName(),
                         unit.type().name(),
-                        unit.system().name()))
+                        unit.system().name(),
+                        unit.isConvertible() ? unit.type().baseUnit() : null,
+                        unit.toBaseFactor()))
                 .toList();
     }
 }
