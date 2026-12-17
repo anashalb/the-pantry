@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.ExtractedRecipeData;
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.IRecipeExtractor;
+import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.InvalidRecipeUrlException;
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.RecipeExtractionException;
 import com.thepantry.recipeservice.domains.IUnitConfiguration;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,8 @@ public class RecipeExtractorImpl implements IRecipeExtractor {
     private static final Pattern LD_JSON_PATTERN = Pattern.compile(
             "<script[^>]*type=[\"']application/ld\\+json[\"'][^>]*>(.*?)</script>",
             Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+
+    private static final int MAX_REDIRECTS = 5;
 
     private final ILlmClient llmClient;
     private final ObjectMapper objectMapper;
@@ -49,31 +52,49 @@ public class RecipeExtractorImpl implements IRecipeExtractor {
     }
 
     private String fetchUrl(String url) throws RecipeExtractionException {
+        // Redirects are followed by hand so every hop is checked, not just the first URL
+        URI uri = PublicUrlValidator.validate(url);
+
         try {
             HttpClient client = HttpClient.newBuilder()
-                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .followRedirects(HttpClient.Redirect.NEVER)
                     .connectTimeout(Duration.ofSeconds(10))
                     .build();
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(15))
-                    .header("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
-                    .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-                    .header("Accept-Language", "en-US,en;q=0.5")
-                    .GET()
-                    .build();
+            for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(uri)
+                        .timeout(Duration.ofSeconds(15))
+                        .header("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+                        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                        .header("Accept-Language", "en-US,en;q=0.5")
+                        .GET()
+                        .build();
 
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                int status = response.statusCode();
 
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new RecipeExtractionException(
-                        "Failed to fetch URL: received HTTP " + response.statusCode());
+                if (status >= 300 && status < 400) {
+                    String location = response.headers().firstValue("Location")
+                            .orElseThrow(() -> new RecipeExtractionException(
+                                    "Failed to fetch URL: redirect without a location"));
+                    uri = PublicUrlValidator.validate(uri.resolve(location));
+                    continue;
+                }
+
+                if (status < 200 || status >= 300) {
+                    throw new RecipeExtractionException("Failed to fetch URL: received HTTP " + status);
+                }
+
+                return response.body();
             }
 
-            return response.body();
-        } catch (RecipeExtractionException e) {
+            throw new RecipeExtractionException("Failed to fetch URL: too many redirects");
+        } catch (RecipeExtractionException | InvalidRecipeUrlException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RecipeExtractionException("Failed to fetch URL: interrupted", e);
         } catch (Exception e) {
             throw new RecipeExtractionException("Failed to fetch URL: " + e.getMessage(), e);
         }

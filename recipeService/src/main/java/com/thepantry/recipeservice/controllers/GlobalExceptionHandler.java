@@ -1,6 +1,7 @@
 package com.thepantry.recipeservice.controllers;
 
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.InvalidRecipeUrlException;
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.RecipeExtractionException;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNotFoundException;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.IngredientNotFoundException;
@@ -97,6 +98,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IngredientNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleIngredientNotFoundException(IngredientNotFoundException ex) {
         return ResponseEntity.badRequest().body(new ErrorResponse("BAD_REQUEST", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidRecipeUrlException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRecipeUrlException(InvalidRecipeUrlException ex) {
+        return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_RECIPE_URL", ex.getMessage()));
     }
 
     @ExceptionHandler(RecipeExtractionException.class)

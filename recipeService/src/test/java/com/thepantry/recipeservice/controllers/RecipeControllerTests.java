@@ -5,6 +5,7 @@ import com.thepantry.recipeservice.application.recipes.RecipeRequest;
 import com.thepantry.recipeservice.application.recipes.RecipeIngredientRequest;
 import com.thepantry.recipeservice.application.recipes.RecipeStepRequest;
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.ImportRecipeFromUrlHandler;
+import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.InvalidRecipeUrlException;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.*;
 import com.thepantry.recipeservice.application.recipes.deleteRecipe.DeleteRecipeHandler;
 import com.thepantry.recipeservice.application.recipes.deleteRecipe.DeleteRecipeRequest;
@@ -270,6 +271,19 @@ class RecipeControllerTests {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error_code").value("BUSINESS_RULE_VIOLATION"))
                 .andExpect(jsonPath("$.message").value(exception.getMessage()));
+    }
+
+    @Test
+    void importRecipe_ShouldReturnBadRequest_WhenUrlIsNotAllowed() throws Exception {
+        when(importRecipeFromUrlHandler.handle(any()))
+                .thenThrow(new InvalidRecipeUrlException("Only http and https URLs can be imported"));
+
+        mockMvc.perform(post("/recipes/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"file:///etc/passwd\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error_code").value("INVALID_RECIPE_URL"))
+                .andExpect(jsonPath("$.message").value("Only http and https URLs can be imported"));
     }
 
     @Test
