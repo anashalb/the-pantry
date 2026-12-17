@@ -18,6 +18,11 @@ public class RecipeNameLengthShouldBeAtLeastThreeChars implements IBusinessRule 
     }
 
     @Override
+    public String getCode() {
+        return "RECIPE_NAME_TOO_SHORT";
+    }
+
+    @Override
     public String getMessage() {
         return "Recipe name should be at least three characters long";
     }

@@ -148,6 +148,7 @@ class RecipeControllerTests {
 
         IBusinessRule mockRule = mock(IBusinessRule.class);
         when(mockRule.getMessage()).thenReturn("Recipe creation rule violated");
+        when(mockRule.getCode()).thenReturn("RECIPE_NAME_TOO_SHORT");
 
         BusinessRuleException exception = new BusinessRuleException(mockRule);
 
@@ -157,7 +158,7 @@ class RecipeControllerTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error_code").value("BUSINESS_RULE_VIOLATION"))
+                .andExpect(jsonPath("$.error_code").value("RECIPE_NAME_TOO_SHORT"))
                 .andExpect(jsonPath("$.message").value(exception.getMessage()));
     }
 
@@ -227,6 +228,7 @@ class RecipeControllerTests {
 
         IBusinessRule mockRule = mock(IBusinessRule.class);
         when(mockRule.getMessage()).thenReturn("Recipe update rule violated");
+        when(mockRule.getCode()).thenReturn("RECIPE_NAME_TOO_SHORT");
 
         BusinessRuleException exception = new BusinessRuleException(mockRule);
 
@@ -237,7 +239,7 @@ class RecipeControllerTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error_code").value("BUSINESS_RULE_VIOLATION"))
+                .andExpect(jsonPath("$.error_code").value("RECIPE_NAME_TOO_SHORT"))
                 .andExpect(jsonPath("$.message").value(exception.getMessage()));
     }
 
@@ -261,6 +263,7 @@ class RecipeControllerTests {
     void importRecipe_ShouldReturnUnprocessableEntity_WhenBusinessRuleExceptionIsThrown() throws Exception {
         IBusinessRule mockRule = mock(IBusinessRule.class);
         when(mockRule.getMessage()).thenReturn("Imported recipe violated a rule");
+        when(mockRule.getCode()).thenReturn("RECIPE_NAME_TOO_SHORT");
         BusinessRuleException exception = new BusinessRuleException(mockRule);
 
         when(importRecipeFromUrlHandler.handle(any())).thenThrow(exception);
@@ -269,7 +272,7 @@ class RecipeControllerTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"url\": \"https://example.com/recipe\"}"))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error_code").value("BUSINESS_RULE_VIOLATION"))
+                .andExpect(jsonPath("$.error_code").value("RECIPE_NAME_TOO_SHORT"))
                 .andExpect(jsonPath("$.message").value(exception.getMessage()));
     }
 

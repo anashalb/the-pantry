@@ -81,7 +81,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ErrorResponse> handleBusinessRuleException(BusinessRuleException ex) {
         return ResponseEntity.unprocessableEntity().body(
-                new ErrorResponse("BUSINESS_RULE_VIOLATION", ex.getMessage()));
+                new ErrorResponse(ex.getBrokenRule().getCode(), ex.getMessage()));
     }
 
     @ExceptionHandler(RecipeNotFoundException.class)

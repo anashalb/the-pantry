@@ -18,6 +18,11 @@ public class RecipeDescriptionLengthShouldBeAtLeastThreeChars implements IBusine
     }
 
     @Override
+    public String getCode() {
+        return "RECIPE_DESCRIPTION_TOO_SHORT";
+    }
+
+    @Override
     public String getMessage() {
         return "Recipe description should be at least three characters long";
     }

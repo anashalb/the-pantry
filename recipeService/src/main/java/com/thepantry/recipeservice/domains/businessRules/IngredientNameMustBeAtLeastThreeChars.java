@@ -18,6 +18,11 @@ public class IngredientNameMustBeAtLeastThreeChars implements IBusinessRule {
     }
 
     @Override
+    public String getCode() {
+        return "INGREDIENT_NAME_TOO_SHORT";
+    }
+
+    @Override
     public String getMessage() {
         return "Ingredient name should be at least three characters long";
     }

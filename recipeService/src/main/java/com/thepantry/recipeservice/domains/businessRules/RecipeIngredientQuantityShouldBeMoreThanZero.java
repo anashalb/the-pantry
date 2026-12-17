@@ -18,6 +18,11 @@ public class RecipeIngredientQuantityShouldBeMoreThanZero implements IBusinessRu
     }
 
     @Override
+    public String getCode() {
+        return "INGREDIENT_QUANTITY_NOT_POSITIVE";
+    }
+
+    @Override
     public String getMessage() {
         return "Recipe ingredient quantity should be more than 0";
     }
