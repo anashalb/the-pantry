@@ -19,6 +19,11 @@ public class MeasurementUnitShouldBeValid implements IBusinessRule {
     }
 
     @Override
+    public String getCode() {
+        return "INVALID_MEASUREMENT_UNIT";
+    }
+
+    @Override
     public String getMessage() {
         return "Measurement unit " + measurementUnit + " is invalid";
     }

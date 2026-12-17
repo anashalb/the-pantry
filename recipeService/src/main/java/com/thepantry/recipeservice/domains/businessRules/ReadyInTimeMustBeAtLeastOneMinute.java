@@ -21,6 +21,11 @@ public class ReadyInTimeMustBeAtLeastOneMinute implements IBusinessRule {
     }
 
     @Override
+    public String getCode() {
+        return "READY_IN_TIME_TOO_SHORT";
+    }
+
+    @Override
     public String getMessage() {
         return "Ready-in time must be at least one minute";
     }

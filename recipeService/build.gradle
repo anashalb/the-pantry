@@ -27,6 +27,8 @@ repositories {
 
 ext {
     set('snippetsDir', file("build/generated-snippets"))
+    // Docker Engine 29 rejects the API version used by the Testcontainers release Spring Boot 3.4 manages
+    set('testcontainers.version', '1.21.4')
 }
 dependencies {
     // Web Spring Boot dependencies
@@ -37,6 +39,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
+    // Sign-in: the service issues and verifies its own JWTs
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+
     // Monitoring and tracing
     implementation 'io.micrometer:micrometer-tracing-bridge-brave'
 
@@ -46,6 +52,12 @@ dependencies {
 
     // Database
     runtimeOnly 'org.postgresql:postgresql'
+    implementation 'org.flywaydb:flyway-core'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+
+    // LLM SDKs for recipe extraction
+    implementation 'com.anthropic:anthropic-java:2.9.0'
+    implementation 'com.openai:openai-java:4.28.0'
 
     //Utility dependencies
     compileOnly 'jakarta.validation:jakarta.validation-api'
@@ -59,7 +71,8 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.restdocs:spring-restdocs-mockmvc'
-    testImplementation 'com.h2database:h2'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'org.springframework.security:spring-security-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -78,10 +91,10 @@ tasks.named('jacocoTestReport') {
     classDirectories.setFrom(files(classDirectories.files.collect {
         fileTree(dir: it, exclude: [
             '**/RecipeServiceApplication.class',
-            '**/infrastructure/persistence/entities/**',
+            '**/infrastructure/**/*Entity.class',
             '**/controllers/dtos/**',
-            '**/application/recipes/*Dto.class',
-            '**/application/recipes/*Request.class',
+            '**/application/**/*Dto.class',
+            '**/application/**/*Request.class',
         ])
     }))
 }

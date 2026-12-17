@@ -19,4 +19,7 @@ public class RecipeDetailsDto {
     private Short servings;
     private List<RecipeIngredientDto> ingredients;
     private List<RecipeStepDto> steps;
+
+    /** The user who created the recipe, so clients know who may change it; null if it has no creator. */
+    private UUID createdBy;
 }

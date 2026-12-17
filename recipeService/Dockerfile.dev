@@ -1,0 +1,11 @@
+FROM gradle:8.12-jdk23
+WORKDIR /app
+
+# Copy only build files first to cache dependency downloads
+COPY build.gradle settings.gradle ./
+RUN gradle dependencies --no-daemon
+
+EXPOSE 8080
+EXPOSE 35729
+
+ENTRYPOINT ["gradle", "bootRun", "--no-daemon"]

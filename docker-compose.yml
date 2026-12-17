@@ -6,10 +6,10 @@ services:
       POSTGRES_USER: anas
       POSTGRES_PASSWORD: root
     ports:
-      - "5432:5432"
+      # Set POSTGRES_HOST_PORT if 5432 is already used by a Postgres on the host
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U anas -d recipes_service"]
       interval: 10s
@@ -23,6 +23,31 @@ services:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - recipe-service
+
+  # Database viewer at http://localhost:8081
+  # Log in with system "PostgreSQL", server "postgres", and the POSTGRES_* values above
+  adminer:
+    image: adminer:5
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports:
+      - "127.0.0.1:8081:8080"
     depends_on:
       postgres:
         condition: service_healthy

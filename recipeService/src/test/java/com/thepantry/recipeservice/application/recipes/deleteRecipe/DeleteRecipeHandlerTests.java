@@ -1,17 +1,23 @@
 package com.thepantry.recipeservice.application.recipes.deleteRecipe;
 
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
+import com.thepantry.recipeservice.application.recipes.RecipeAccessDeniedException;
+import com.thepantry.recipeservice.domains.Recipe;
+import com.thepantry.recipeservice.domains.RecipeId;
+import com.thepantry.recipeservice.domains.UserId;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class DeleteRecipeHandlerTests {
@@ -22,23 +28,58 @@ class DeleteRecipeHandlerTests {
     @Mock
     private IRecipeRepository recipeRepository;
 
-    @Test
-    void testHandle_shouldReturnTrue_WhenRecipeExists() {
+    private UUID recipeId;
+    private UserId owner;
 
-        UUID recipeId = UUID.randomUUID();
-        when(recipeRepository.deleteRecipe(recipeId)).thenReturn(true);
+    @BeforeEach
+    void setUp() {
+        recipeId = UUID.randomUUID();
+        owner = new UserId(UUID.randomUUID());
+    }
 
-        DeleteRecipeRequest request = new DeleteRecipeRequest(recipeId);
-        assertTrue(deleteRecipeHandler.handle(request));
+    private Recipe recipeCreatedBy(UserId creator) {
+        return Recipe.reconstitute(
+                new RecipeId(recipeId), creator, "Stored Recipe", "A stored recipe",
+                null, null, null, (short) 2, List.of(), List.of());
     }
 
     @Test
-    void testHandle_shouldReturnFalse_WhenRecipeDoesNotExist() {
+    void handle_ShouldDeleteRecipe_WhenRequestedByItsCreator() {
+        when(recipeRepository.getRecipe(recipeId)).thenReturn(Optional.of(recipeCreatedBy(owner)));
+        when(recipeRepository.deleteRecipe(recipeId)).thenReturn(true);
 
-        UUID recipeId = UUID.randomUUID();
-        when(recipeRepository.deleteRecipe(recipeId)).thenReturn(false);
+        assertTrue(deleteRecipeHandler.handle(new DeleteRecipeRequest(recipeId, owner)));
 
-        DeleteRecipeRequest request = new DeleteRecipeRequest(recipeId);
-        assertFalse(deleteRecipeHandler.handle(request));
+        verify(recipeRepository, times(1)).deleteRecipe(recipeId);
+    }
+
+    @Test
+    void handle_ShouldReturnFalse_WhenRecipeDoesNotExist() {
+        when(recipeRepository.getRecipe(recipeId)).thenReturn(Optional.empty());
+
+        assertFalse(deleteRecipeHandler.handle(new DeleteRecipeRequest(recipeId, owner)));
+
+        verify(recipeRepository, never()).deleteRecipe(any());
+    }
+
+    @Test
+    void handle_ShouldRefuse_WhenRequestedBySomeoneElse() {
+        when(recipeRepository.getRecipe(recipeId)).thenReturn(Optional.of(recipeCreatedBy(owner)));
+        UserId someoneElse = new UserId(UUID.randomUUID());
+
+        assertThrows(RecipeAccessDeniedException.class,
+                () -> deleteRecipeHandler.handle(new DeleteRecipeRequest(recipeId, someoneElse)));
+
+        verify(recipeRepository, never()).deleteRecipe(any());
+    }
+
+    @Test
+    void handle_ShouldRefuse_WhenRecipeHasNoCreator() {
+        when(recipeRepository.getRecipe(recipeId)).thenReturn(Optional.of(recipeCreatedBy(null)));
+
+        assertThrows(RecipeAccessDeniedException.class,
+                () -> deleteRecipeHandler.handle(new DeleteRecipeRequest(recipeId, owner)));
+
+        verify(recipeRepository, never()).deleteRecipe(any());
     }
 }

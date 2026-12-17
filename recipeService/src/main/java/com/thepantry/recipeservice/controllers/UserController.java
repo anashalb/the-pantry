@@ -4,8 +4,12 @@ import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.G
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.GetRecipesCreatedByUserHandler;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.PaginatedResult;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
+import com.thepantry.recipeservice.controllers.dtos.responses.ErrorResponse;
 import com.thepantry.recipeservice.controllers.dtos.responses.SuccessResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -25,10 +29,15 @@ public class UserController {
             @PathVariable UUID userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "createdAt") String sort
+            @RequestParam(defaultValue = "createdAt") String sort,
+            @AuthenticationPrincipal Jwt jwt
     ) {
 
-        //TODO: Check if the user exists first using authentication
+        // A user's recipe list is private to that user
+        if (!CurrentUser.from(jwt).getValue().equals(userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                    new ErrorResponse("ACCESS_DENIED", "You can only list your own recipes"));
+        }
 
         PaginatedResult<UserRecipeDto> recipes = this.getRecipesCreatedByUserHandler.handle(
                 new GetRecipesCreatedByUserDto(userId, page, size, sort));

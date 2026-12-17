@@ -1,6 +1,20 @@
 spring:
   profiles:
     active: dev
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  jpa:
+    # Each repository call gets its own persistence context instead of one shared by the whole request
+    open-in-view: false
+
+cors:
+  allowed-origins: "http://localhost:3000"
+
+auth:
+  jwt:
+    # At least 32 characters. If unset, a random key is used and sign-ins do not survive a restart.
+    secret: ${JWT_SECRET:}
+    ttl: 12h
 
 springdoc:
   api-docs:

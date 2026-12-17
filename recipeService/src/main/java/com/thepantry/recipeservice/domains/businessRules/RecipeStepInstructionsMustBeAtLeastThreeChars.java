@@ -18,6 +18,11 @@ public class RecipeStepInstructionsMustBeAtLeastThreeChars implements IBusinessR
     }
 
     @Override
+    public String getCode() {
+        return "STEP_INSTRUCTIONS_TOO_SHORT";
+    }
+
+    @Override
     public String getMessage() {
         return "Step instructions should be at least three characters long";
     }

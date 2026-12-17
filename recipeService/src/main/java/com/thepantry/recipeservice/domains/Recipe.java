@@ -9,35 +9,32 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
 
 @Getter
 public class Recipe extends DomainModel {
 
-    RecipeId recipeId;
-    String name;
-    String description;
-    Duration cookingTimeMinutes;
-    Duration preparationTimeMinutes;
-    Duration ReadyInTimeMinutes;
-    Short servings;
-    List<RecipeIngredient> ingredients;
-    List<RecipeStep> steps;
-    User creator;
+    private final RecipeId recipeId;
 
-    private Recipe() {
-        this.recipeId = new RecipeId();
-        this.ingredients = new ArrayList<>();
-        this.steps = new ArrayList<>();
-    }
+    /** The user who created the recipe; null for recipes that predate user accounts. */
+    private final UserId createdBy;
 
-    private Recipe(RecipeId recipeId) {
+    private String name;
+    private String description;
+    private Duration cookingTimeMinutes;
+    private Duration preparationTimeMinutes;
+    private Duration readyInTimeMinutes;
+    private Short servings;
+    private final List<RecipeIngredient> ingredients = new ArrayList<>();
+    private final List<RecipeStep> steps = new ArrayList<>();
+
+    private Recipe(RecipeId recipeId, UserId createdBy) {
         this.recipeId = recipeId;
-        this.ingredients = new ArrayList<>();
-        this.steps = new ArrayList<>();
+        this.createdBy = createdBy;
     }
 
-    // Business Methods
+    /**
+     * Creates a new recipe, checking every business rule.
+     */
     public static Recipe create(
             String name,
             String description,
@@ -47,11 +44,11 @@ public class Recipe extends DomainModel {
             Short servings,
             List<RecipeIngredient> ingredients,
             List<RecipeStep> steps,
-            IUnitConfiguration unitConfiguration
+            UserId createdBy
     ) throws BusinessRuleException {
 
-        Recipe recipe = new Recipe();
-        return initRecipe(
+        Recipe recipe = new Recipe(new RecipeId(), createdBy);
+        recipe.update(
                 name,
                 description,
                 cookingTimeMinutes,
@@ -59,12 +56,43 @@ public class Recipe extends DomainModel {
                 readyInTimeMinutes,
                 servings,
                 ingredients,
-                steps,
-                recipe);
+                steps);
+        return recipe;
     }
 
-    public static Recipe update(
-            UUID recipeId,
+    /**
+     * Rebuilds a recipe from stored state. Rules are not re-checked: the state was valid when it
+     * was saved, and a rule that has since become stricter must not make old recipes unreadable.
+     */
+    public static Recipe reconstitute(
+            RecipeId recipeId,
+            UserId createdBy,
+            String name,
+            String description,
+            Duration cookingTimeMinutes,
+            Duration preparationTimeMinutes,
+            Duration readyInTimeMinutes,
+            Short servings,
+            List<RecipeIngredient> ingredients,
+            List<RecipeStep> steps
+    ) {
+        Recipe recipe = new Recipe(recipeId, createdBy);
+        recipe.name = name;
+        recipe.description = description;
+        recipe.cookingTimeMinutes = cookingTimeMinutes;
+        recipe.preparationTimeMinutes = preparationTimeMinutes;
+        recipe.readyInTimeMinutes = readyInTimeMinutes;
+        recipe.servings = servings;
+        recipe.ingredients.addAll(ingredients);
+        recipe.steps.addAll(steps);
+        return recipe;
+    }
+
+    /**
+     * Replaces the recipe's details, checking every business rule. Its id and creator never change.
+     * If a rule is broken the recipe may be left partly updated and must be discarded, not saved.
+     */
+    public void update(
             String name,
             String description,
             Duration cookingTimeMinutes,
@@ -74,47 +102,51 @@ public class Recipe extends DomainModel {
             List<RecipeIngredient> ingredients,
             List<RecipeStep> steps
     ) throws BusinessRuleException {
+        setName(name);
+        setDescription(description);
+        setCookingTimeMinutes(cookingTimeMinutes);
+        setPreparationTimeMinutes(preparationTimeMinutes);
+        setReadyInTimeMinutes(readyInTimeMinutes);
+        setServings(servings);
 
-        Recipe recipe = new Recipe(new RecipeId(recipeId));
-        return initRecipe(
+        this.ingredients.clear();
+        this.ingredients.addAll(ingredients);
+        this.steps.clear();
+        this.steps.addAll(steps);
+    }
+
+    /**
+     * Returns this recipe adjusted to feed a different number of people: every ingredient
+     * quantity is multiplied by {@code targetServings / servings}. Times and steps are kept,
+     * since they do not scale predictably. This recipe is not changed.
+     */
+    public Recipe scaledTo(short targetServings) throws BusinessRuleException {
+        checkRule(new RecipeMustHaveServingsToBeScaled(servings));
+        checkRule(new ServingsMustBeAtLeastOne(targetServings));
+
+        double factor = (double) targetServings / servings;
+        List<RecipeIngredient> scaledIngredients = ingredients.stream()
+                .map(ingredient -> ingredient.scaledBy(factor))
+                .toList();
+
+        return reconstitute(
+                recipeId,
+                createdBy,
                 name,
                 description,
                 cookingTimeMinutes,
                 preparationTimeMinutes,
                 readyInTimeMinutes,
-                servings,
-                ingredients,
-                steps,
-                recipe);
+                targetServings,
+                scaledIngredients,
+                steps);
     }
 
-    private static Recipe initRecipe(
-            String name,
-            String description,
-            Duration cookingTimeMinutes,
-            Duration preparationTimeMinutes,
-            Duration readyInTimeMinutes,
-            Short servings,
-            List<RecipeIngredient> ingredients,
-            List<RecipeStep> steps,
-            Recipe recipe
-    ) throws BusinessRuleException {
-        recipe.setName(name);
-        recipe.setDescription(description);
-        recipe.setCookingTimeMinutes(cookingTimeMinutes);
-        recipe.setPreparationTimeMinutes(preparationTimeMinutes);
-        recipe.setReadyInTimeMinutes(readyInTimeMinutes);
-        recipe.setServings(servings);
-
-        for (RecipeIngredient ingredient : ingredients) {
-            recipe.addIngredient(ingredient);
-        }
-
-        for (RecipeStep step : steps) {
-            recipe.addStep(step);
-        }
-
-        return recipe;
+    /**
+     * Whether the given user created this recipe. Recipes without a creator belong to no one.
+     */
+    public boolean isOwnedBy(UserId userId) {
+        return createdBy != null && createdBy.equals(userId);
     }
 
     private void setName(String name) throws BusinessRuleException {
@@ -144,18 +176,14 @@ public class Recipe extends DomainModel {
 
     private void setReadyInTimeMinutes(Duration readyInTimeMinutes) throws BusinessRuleException {
         checkRule(new ReadyInTimeMustBeAtLeastOneMinute(readyInTimeMinutes));
-        this.ReadyInTimeMinutes = readyInTimeMinutes;
-    }
-
-    private void addIngredient(RecipeIngredient recipeIngredient) {
-        ingredients.add(recipeIngredient);
-    }
-
-    private void addStep(RecipeStep step) {
-        this.steps.add(step);
+        this.readyInTimeMinutes = readyInTimeMinutes;
     }
 
     public List<RecipeIngredient> getIngredients() {
         return Collections.unmodifiableList(ingredients);
+    }
+
+    public List<RecipeStep> getSteps() {
+        return Collections.unmodifiableList(steps);
     }
 }

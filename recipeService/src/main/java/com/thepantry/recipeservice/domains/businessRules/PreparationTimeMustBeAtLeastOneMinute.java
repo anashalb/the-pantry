@@ -21,6 +21,11 @@ public class PreparationTimeMustBeAtLeastOneMinute implements IBusinessRule {
     }
 
     @Override
+    public String getCode() {
+        return "PREPARATION_TIME_TOO_SHORT";
+    }
+
+    @Override
     public String getMessage() {
         return "Preparation time must be at least one minute";
     }

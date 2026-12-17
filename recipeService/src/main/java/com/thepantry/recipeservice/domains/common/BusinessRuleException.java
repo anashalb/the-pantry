@@ -3,7 +3,7 @@ package com.thepantry.recipeservice.domains.common;
 import lombok.Getter;
 
 @Getter
-public class BusinessRuleException extends Exception {
+public class BusinessRuleException extends RuntimeException {
 
     private final IBusinessRule brokenRule;
     private final String details;

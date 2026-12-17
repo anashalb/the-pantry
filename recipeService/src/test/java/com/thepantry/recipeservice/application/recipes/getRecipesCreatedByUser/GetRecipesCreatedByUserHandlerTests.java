@@ -7,7 +7,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.*;
 
 import java.util.List;
 import java.util.UUID;
@@ -52,11 +51,10 @@ class GetRecipesCreatedByUserHandlerTests {
 
     @Test
     void testHandle() {
-        Sort sort = Sort.by(Sort.Direction.DESC, requestDto.getSortBy());
-        Pageable pageable = PageRequest.of(requestDto.getPageNumber(), requestDto.getPageSize(), sort);
-        Page<UserRecipeDto> mockPage = new PageImpl<>(List.of(sampleRecipeDto), pageable, 1);
+        PaginatedResult<UserRecipeDto> page = new PaginatedResult<>(1, 1, List.of(sampleRecipeDto));
 
-        when(recipeRepository.getRecipesCreatedByUserId(testUserId, pageable)).thenReturn(mockPage);
+        // "name" is not sortable, so the handler falls back to the default sort field
+        when(recipeRepository.getRecipesCreatedByUserId(testUserId, 0, 10, "createdAt")).thenReturn(page);
 
         PaginatedResult<UserRecipeDto> result = handler.handle(requestDto);
 
@@ -64,6 +62,6 @@ class GetRecipesCreatedByUserHandlerTests {
         assertEquals(1, result.getCount());
         assertEquals(sampleRecipeDto.getName(), result.getItems().getFirst().getName());
 
-        verify(recipeRepository, times(1)).getRecipesCreatedByUserId(testUserId, pageable);
+        verify(recipeRepository, times(1)).getRecipesCreatedByUserId(testUserId, 0, 10, "createdAt");
     }
 }

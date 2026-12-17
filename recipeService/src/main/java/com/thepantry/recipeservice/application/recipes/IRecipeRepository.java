@@ -1,10 +1,8 @@
 package com.thepantry.recipeservice.application.recipes;
 
-import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
+import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.PaginatedResult;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
 import com.thepantry.recipeservice.domains.Recipe;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -12,21 +10,23 @@ import java.util.UUID;
 public interface IRecipeRepository {
 
     /**
-     * Retrieves the complete details of a recipe by its unique identifier.
+     * Loads a recipe with its ingredients and steps.
      *
-     * @param recipeId The unique identifier of the recipe to retrieve.
-     * @return An {@code Optional} containing the recipe details if found, otherwise {@code Optional.empty()}.
+     * @param recipeId The unique identifier of the recipe to load.
+     * @return The recipe if found, otherwise {@code Optional.empty()}.
      */
-    Optional<RecipeDetailsDto> getRecipeDetailsByRecipeId(UUID recipeId);
+    Optional<Recipe> getRecipe(UUID recipeId);
 
     /**
      * Retrieves a paginated list of recipes created by the specified user.
      *
-     * @param userId      The unique identifier of the user whose recipes are to be retrieved.
-     * @param pageRequest The pagination and sorting parameters.
-     * @return A page of {@code UserRecipeDto} instances created by the user.
+     * @param userId     The unique identifier of the user whose recipes are to be retrieved.
+     * @param pageNumber The zero-based page to return.
+     * @param pageSize   The maximum number of recipes in the page.
+     * @param sortBy     The field to sort by, newest/highest first.
+     * @return The requested page of recipes created by the user.
      */
-    Page<UserRecipeDto> getRecipesCreatedByUserId(UUID userId, Pageable pageRequest);
+    PaginatedResult<UserRecipeDto> getRecipesCreatedByUserId(UUID userId, int pageNumber, int pageSize, String sortBy);
 
     /**
      * Creates a new recipe.
@@ -37,10 +37,10 @@ public interface IRecipeRepository {
     UUID createRecipe(Recipe recipe);
 
     /**
-     * Updates an existing recipe.
+     * Saves the current state of an existing recipe.
      *
      * @param recipe The domain recipe with updated values.
-     * @return The UUID of the updated recipe, or {@code Optional.empty()} if not found.
+     * @return The UUID of the updated recipe, or {@code Optional.empty()} if it no longer exists.
      */
     Optional<UUID> updateRecipe(Recipe recipe);
 

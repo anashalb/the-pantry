@@ -18,6 +18,11 @@ public class ServingsMustBeAtLeastOne implements IBusinessRule {
     }
 
     @Override
+    public String getCode() {
+        return "SERVINGS_TOO_FEW";
+    }
+
+    @Override
     public String getMessage() {
         return "A recipe should be for at least one serving";
     }

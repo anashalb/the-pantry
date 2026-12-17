@@ -14,7 +14,21 @@ spring:
       enabled: false
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: validate
     show-sql: true
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
 server:
   port: 8080
+
+cors:
+  allowed-origins: "http://localhost:3000"
+
+anthropic:
+  api-key: ${ANTHROPIC_API_KEY:}
+
+openai:
+  api-key: ${OPENAI_API_KEY:}
+
+llm:
+  provider: openai  # options: anthropic, openai

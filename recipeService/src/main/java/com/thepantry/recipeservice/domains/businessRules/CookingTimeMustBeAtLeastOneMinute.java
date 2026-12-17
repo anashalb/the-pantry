@@ -21,6 +21,11 @@ public class CookingTimeMustBeAtLeastOneMinute implements IBusinessRule {
     }
 
     @Override
+    public String getCode() {
+        return "COOKING_TIME_TOO_SHORT";
+    }
+
+    @Override
     public String getMessage() {
         return "Cooking time must be at least one minute";
     }

@@ -20,4 +20,9 @@ public class RecipeStep extends DomainModel {
         checkRule(new RecipeStepInstructionsMustBeAtLeastThreeChars(instructions));
         return new RecipeStep(instructions);
     }
+
+    /** Rebuilds a step from stored state, which was validated when it was first saved. */
+    public static RecipeStep reconstitute(String instructions) {
+        return new RecipeStep(instructions);
+    }
 }
