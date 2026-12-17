@@ -4,6 +4,9 @@ spring:
   jackson:
     property-naming-strategy: SNAKE_CASE
 
+cors:
+  allowed-origins: "http://localhost:3000"
+
 springdoc:
   api-docs:
     enabled: true
