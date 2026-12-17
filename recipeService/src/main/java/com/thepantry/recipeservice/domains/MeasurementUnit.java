@@ -20,4 +20,9 @@ public class MeasurementUnit extends DomainModel {
         checkRule(new MeasurementUnitShouldBeValid(name, unitConfiguration));
         return new MeasurementUnit(name);
     }
+
+    /** Rebuilds a unit from stored state, which was validated when it was first saved. */
+    public static MeasurementUnit reconstitute(String name) {
+        return new MeasurementUnit(name);
+    }
 }

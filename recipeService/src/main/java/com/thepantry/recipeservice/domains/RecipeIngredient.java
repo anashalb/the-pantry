@@ -35,4 +35,18 @@ public class RecipeIngredient extends DomainModel {
         checkRule(new RecipeIngredientQuantityShouldBeMoreThanZero(quantity));
         return new RecipeIngredient(ingredient, preparationMethod, quantity, measurementUnit);
     }
+
+    /** Rebuilds a recipe ingredient from stored state, which was validated when it was first saved. */
+    public static RecipeIngredient reconstitute(
+            Ingredient ingredient,
+            String preparationMethod,
+            double quantity,
+            MeasurementUnit measurementUnit) {
+        return new RecipeIngredient(ingredient, preparationMethod, quantity, measurementUnit);
+    }
+
+    /** The same ingredient with its quantity multiplied by the given factor. */
+    RecipeIngredient scaledBy(double factor) {
+        return new RecipeIngredient(ingredient, preparationMethod, quantity * factor, measurementUnit);
+    }
 }

@@ -1,6 +1,5 @@
 package com.thepantry.recipeservice.application.recipes;
 
-import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.PaginatedResult;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
 import com.thepantry.recipeservice.domains.Recipe;
@@ -11,12 +10,12 @@ import java.util.UUID;
 public interface IRecipeRepository {
 
     /**
-     * Retrieves the complete details of a recipe by its unique identifier.
+     * Loads a recipe with its ingredients and steps.
      *
-     * @param recipeId The unique identifier of the recipe to retrieve.
-     * @return An {@code Optional} containing the recipe details if found, otherwise {@code Optional.empty()}.
+     * @param recipeId The unique identifier of the recipe to load.
+     * @return The recipe if found, otherwise {@code Optional.empty()}.
      */
-    Optional<RecipeDetailsDto> getRecipeDetailsByRecipeId(UUID recipeId);
+    Optional<Recipe> getRecipe(UUID recipeId);
 
     /**
      * Retrieves a paginated list of recipes created by the specified user.
@@ -38,10 +37,10 @@ public interface IRecipeRepository {
     UUID createRecipe(Recipe recipe);
 
     /**
-     * Updates an existing recipe.
+     * Saves the current state of an existing recipe.
      *
      * @param recipe The domain recipe with updated values.
-     * @return The UUID of the updated recipe, or {@code Optional.empty()} if not found.
+     * @return The UUID of the updated recipe, or {@code Optional.empty()} if it no longer exists.
      */
     Optional<UUID> updateRecipe(Recipe recipe);
 

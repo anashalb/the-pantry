@@ -43,10 +43,18 @@ export const api = {
     ): Promise<PaginatedResult<UserRecipeDto>> =>
       request(`/users/${userId}/recipes?page=${page}&size=${size}&sort=${sort}`),
 
-    // Pass unitSystem to have ingredient quantities converted for display.
-    // Omit it when loading a recipe for editing, so the original values are kept.
-    get: (recipeId: string, unitSystem?: UnitSystem): Promise<RecipeDetailsDto> =>
-      request(`/recipes/${recipeId}${unitSystem ? `?unit_system=${unitSystem}` : ""}`),
+    // Options convert or scale ingredient quantities for display only.
+    // Omit them when loading a recipe for editing, so the original values are kept.
+    get: (
+      recipeId: string,
+      options: { unitSystem?: UnitSystem; servings?: number } = {}
+    ): Promise<RecipeDetailsDto> => {
+      const params = new URLSearchParams();
+      if (options.unitSystem) params.set("unit_system", options.unitSystem);
+      if (options.servings) params.set("servings", String(options.servings));
+      const query = params.toString();
+      return request(`/recipes/${recipeId}${query ? `?${query}` : ""}`);
+    },
 
     create: (body: RecipeRequest): Promise<UpsertRecipeDto> =>
       request("/recipes", { method: "POST", body: JSON.stringify(body) }),

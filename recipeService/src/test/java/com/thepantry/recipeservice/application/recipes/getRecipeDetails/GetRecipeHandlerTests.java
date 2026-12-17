@@ -3,7 +3,15 @@ package com.thepantry.recipeservice.application.recipes.getRecipeDetails;
 import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
 import com.thepantry.recipeservice.application.ingredients.IngredientSummary;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
+import com.thepantry.recipeservice.domains.Ingredient;
+import com.thepantry.recipeservice.domains.IngredientId;
 import com.thepantry.recipeservice.domains.IUnitConfiguration.UnitSystem;
+import com.thepantry.recipeservice.domains.MeasurementUnit;
+import com.thepantry.recipeservice.domains.Recipe;
+import com.thepantry.recipeservice.domains.RecipeId;
+import com.thepantry.recipeservice.domains.RecipeIngredient;
+import com.thepantry.recipeservice.domains.RecipeStep;
+import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import com.thepantry.recipeservice.infrastructure.units.UnitConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,8 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -32,8 +40,13 @@ class GetRecipeHandlerTests {
     private IIngredientLookup ingredientLookup;
 
     private UUID recipeId;
-    private GetRecipeDto getRecipeDto;
-    private RecipeDetailsDto recipeDetailsDto;
+    private UUID flourId;
+    private Recipe recipe;
+
+    private static RecipeIngredient ingredient(UUID id, String preparation, double quantity, String unit) {
+        return RecipeIngredient.reconstitute(
+                new Ingredient(new IngredientId(id)), preparation, quantity, MeasurementUnit.reconstitute(unit));
+    }
 
     @BeforeEach
     void setUp() {
@@ -41,32 +54,35 @@ class GetRecipeHandlerTests {
 
         lenient().when(ingredientLookup.findByIds(anyList())).thenAnswer(invocation -> {
             List<UUID> ids = invocation.getArgument(0);
-            return ids.stream().collect(Collectors.toMap(id -> id, id -> new IngredientSummary(id, "Test Ingredient")));
+            return ids.stream().distinct()
+                    .collect(Collectors.toMap(id -> id, id -> new IngredientSummary(id, "Ingredient " + id)));
         });
 
         recipeId = UUID.randomUUID();
-        getRecipeDto = new GetRecipeDto(recipeId);
+        flourId = UUID.randomUUID();
 
-        recipeDetailsDto = new RecipeDetailsDto(
-                recipeId,
+        recipe = Recipe.reconstitute(
+                new RecipeId(recipeId),
+                null,
                 "Test Recipe",
                 "Delicious test recipe",
-                30L,
-                15L,
-                45L,
+                Duration.ofMinutes(30),
+                Duration.ofMinutes(15),
+                Duration.ofMinutes(45),
                 (short) 4,
-                List.of(new RecipeIngredientDto( UUID.randomUUID(), "Test Ingredient", "Grated", 2.0, "cups")),
-                List.of(new RecipeStepDto( 1, "Mix all ingredients together."))
-        );
+                List.of(
+                        ingredient(flourId, "Sifted", 2.0, "cup"),
+                        ingredient(UUID.randomUUID(), "Cubed", 500.0, "g"),
+                        ingredient(UUID.randomUUID(), "Beaten", 3.0, "piece")),
+                List.of(RecipeStep.reconstitute("Mix all ingredients together."), RecipeStep.reconstitute("Bake.")));
+
+        lenient().when(recipeRepository.getRecipe(recipeId)).thenReturn(Optional.of(recipe));
     }
 
     @Test
-    void handle_ShouldReturnRecipeDetailsDto_WhenRecipeExists() throws RecipeNotFoundException {
-        when(recipeRepository.getRecipeDetailsByRecipeId(recipeId)).thenReturn(Optional.of(recipeDetailsDto));
+    void handle_ShouldReturnRecipeAsWritten_WhenNoOptionsAreGiven() {
+        RecipeDetailsDto result = getRecipeHandler.handle(new GetRecipeDto(recipeId));
 
-        RecipeDetailsDto result = getRecipeHandler.handle(getRecipeDto);
-
-        assertNotNull(result);
         assertEquals(recipeId, result.getRecipeId());
         assertEquals("Test Recipe", result.getName());
         assertEquals("Delicious test recipe", result.getDescription());
@@ -74,28 +90,33 @@ class GetRecipeHandlerTests {
         assertEquals(15, result.getPreparationTimeMinutes());
         assertEquals(45, result.getReadyInTimeMinutes());
         assertEquals((short) 4, result.getServings());
-        assertEquals(1, result.getIngredients().size());
-        assertEquals(2.0, result.getIngredients().getFirst().getQuantity());
-        assertEquals("cups", result.getIngredients().getFirst().getMeasurementUnit());
-        assertEquals(1, result.getSteps().size());
-        assertEquals("Mix all ingredients together.", result.getSteps().getFirst().getInstructions());
 
-        verify(recipeRepository, times(1)).getRecipeDetailsByRecipeId(recipeId);
+        RecipeIngredientDto flour = result.getIngredients().getFirst();
+        assertEquals(3, result.getIngredients().size());
+        assertEquals(flourId, flour.getIngredientId());
+        assertEquals("Ingredient " + flourId, flour.getIngredientName());
+        assertEquals("Sifted", flour.getPreparationMethod());
+        assertEquals(2.0, flour.getQuantity());
+        assertEquals("cup", flour.getMeasurementUnit());
+
+        verify(recipeRepository, times(1)).getRecipe(recipeId);
+    }
+
+    @Test
+    void handle_ShouldNumberStepsFromOneInOrder() {
+        List<RecipeStepDto> steps = getRecipeHandler.handle(new GetRecipeDto(recipeId)).getSteps();
+
+        assertEquals(2, steps.size());
+        assertEquals(1, steps.get(0).getStepNumber());
+        assertEquals("Mix all ingredients together.", steps.get(0).getInstructions());
+        assertEquals(2, steps.get(1).getStepNumber());
+        assertEquals("Bake.", steps.get(1).getInstructions());
     }
 
     @Test
     void handle_ShouldConvertIngredientQuantities_WhenUnitSystemIsRequested() {
-        RecipeDetailsDto stored = new RecipeDetailsDto(
-                recipeId, "Test Recipe", "Delicious test recipe", 30L, 15L, 45L, (short) 4,
-                List.of(
-                        new RecipeIngredientDto(UUID.randomUUID(), null, "Sifted", 2.0, "cup"),
-                        new RecipeIngredientDto(UUID.randomUUID(), null, "Cubed", 500.0, "g"),
-                        new RecipeIngredientDto(UUID.randomUUID(), null, "Beaten", 3.0, "piece")),
-                List.of(new RecipeStepDto(1, "Mix all ingredients together.")));
-        when(recipeRepository.getRecipeDetailsByRecipeId(recipeId)).thenReturn(Optional.of(stored));
-
         List<RecipeIngredientDto> metric =
-                getRecipeHandler.handle(new GetRecipeDto(recipeId, UnitSystem.METRIC)).getIngredients();
+                getRecipeHandler.handle(new GetRecipeDto(recipeId, UnitSystem.METRIC, null)).getIngredients();
 
         assertEquals(473.0, metric.get(0).getQuantity());
         assertEquals("ml", metric.get(0).getMeasurementUnit());
@@ -106,7 +127,7 @@ class GetRecipeHandlerTests {
         assertEquals("piece", metric.get(2).getMeasurementUnit());
 
         List<RecipeIngredientDto> imperial =
-                getRecipeHandler.handle(new GetRecipeDto(recipeId, UnitSystem.IMPERIAL)).getIngredients();
+                getRecipeHandler.handle(new GetRecipeDto(recipeId, UnitSystem.IMPERIAL, null)).getIngredients();
 
         assertEquals(2.0, imperial.get(0).getQuantity());
         assertEquals("cup", imperial.get(0).getMeasurementUnit());
@@ -115,15 +136,58 @@ class GetRecipeHandlerTests {
     }
 
     @Test
+    void handle_ShouldScaleIngredientQuantities_WhenServingsAreRequested() {
+        RecipeDetailsDto result = getRecipeHandler.handle(new GetRecipeDto(recipeId, null, (short) 6));
+
+        assertEquals((short) 6, result.getServings());
+        assertEquals(3.0, result.getIngredients().get(0).getQuantity());
+        assertEquals("cup", result.getIngredients().get(0).getMeasurementUnit());
+        assertEquals(750.0, result.getIngredients().get(1).getQuantity());
+        assertEquals(4.5, result.getIngredients().get(2).getQuantity());
+    }
+
+    @Test
+    void handle_ShouldScaleToServingsThatAreNotAMultipleOfTheOriginal() {
+        RecipeDetailsDto forThree = getRecipeHandler.handle(new GetRecipeDto(recipeId, null, (short) 3));
+
+        assertEquals(1.5, forThree.getIngredients().get(0).getQuantity());
+        assertEquals(375.0, forThree.getIngredients().get(1).getQuantity());
+        assertEquals(2.25, forThree.getIngredients().get(2).getQuantity());
+
+        RecipeDetailsDto forSeven = getRecipeHandler.handle(new GetRecipeDto(recipeId, null, (short) 7));
+        assertEquals(5.25, forSeven.getIngredients().get(2).getQuantity());
+    }
+
+    @Test
+    void handle_ShouldScaleThenConvert_WhenBothAreRequested() {
+        // 2 cup scaled to 8 servings is 4 cup, which is 946 ml
+        RecipeDetailsDto result =
+                getRecipeHandler.handle(new GetRecipeDto(recipeId, UnitSystem.METRIC, (short) 8));
+
+        assertEquals((short) 8, result.getServings());
+        assertEquals(946.0, result.getIngredients().get(0).getQuantity());
+        assertEquals("ml", result.getIngredients().get(0).getMeasurementUnit());
+        assertEquals(1000.0, result.getIngredients().get(1).getQuantity());
+        assertEquals("g", result.getIngredients().get(1).getMeasurementUnit());
+    }
+
+    @Test
+    void handle_ShouldThrowBusinessRuleException_WhenRequestedServingsAreInvalid() {
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                () -> getRecipeHandler.handle(new GetRecipeDto(recipeId, null, (short) 0)));
+
+        assertEquals("SERVINGS_TOO_FEW", exception.getBrokenRule().getCode());
+    }
+
+    @Test
     void handle_ShouldThrowRecipeNotFoundException_WhenRecipeDoesNotExist() {
-        when(recipeRepository.getRecipeDetailsByRecipeId(recipeId)).thenReturn(Optional.empty());
+        UUID missingId = UUID.randomUUID();
+        when(recipeRepository.getRecipe(missingId)).thenReturn(Optional.empty());
 
-        RecipeNotFoundException thrown = assertThrows(RecipeNotFoundException.class, () -> {
-            getRecipeHandler.handle(getRecipeDto);
-        });
+        RecipeNotFoundException thrown = assertThrows(RecipeNotFoundException.class,
+                () -> getRecipeHandler.handle(new GetRecipeDto(missingId)));
 
-        assertEquals(recipeId, thrown.getRecipeId());
-
-        verify(recipeRepository, times(1)).getRecipeDetailsByRecipeId(recipeId);
+        assertEquals(missingId, thrown.getRecipeId());
+        verify(recipeRepository, times(1)).getRecipe(missingId);
     }
 }

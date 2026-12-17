@@ -80,7 +80,7 @@ public class ImportRecipeFromUrlHandler {
                 data.servings(),
                 ingredients,
                 steps,
-                unitConfiguration);
+                null);
 
         ingredientsById.values().forEach(ingredientRepository::saveIfAbsent);
         return recipeRepository.createRecipe(recipe);

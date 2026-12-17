@@ -46,11 +46,13 @@ export default function RecipeDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [unitSystem, setUnitSystem] = useState<UnitSystem | undefined>(undefined);
+  // undefined shows the recipe's own number of servings
+  const [servings, setServings] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
     api.recipes
-      .get(id, unitSystem)
+      .get(id, { unitSystem, servings })
       .then((result) => {
         if (active) setRecipe(result);
       })
@@ -61,7 +63,7 @@ export default function RecipeDetailPage() {
     return () => {
       active = false;
     };
-  }, [id, unitSystem]);
+  }, [id, unitSystem, servings]);
 
   async function handleDelete() {
     setDeleting(true);
@@ -120,10 +122,38 @@ export default function RecipeDetailPage() {
         {recipe.ready_in_time_minutes > 0 && (
           <Badge variant="outline">Ready in {recipe.ready_in_time_minutes} min</Badge>
         )}
-        {recipe.servings > 0 && (
-          <Badge variant="outline">{recipe.servings} servings</Badge>
-        )}
       </div>
+
+      {recipe.servings > 0 && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Servings</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label="Fewer servings"
+            disabled={recipe.servings <= 1}
+            onClick={() => setServings(recipe.servings - 1)}
+          >
+            −
+          </Button>
+          <span className="w-6 text-center font-medium">{recipe.servings}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label="More servings"
+            onClick={() => setServings(recipe.servings + 1)}
+          >
+            +
+          </Button>
+          {servings !== undefined && (
+            <Button type="button" size="sm" variant="ghost" onClick={() => setServings(undefined)}>
+              Reset
+            </Button>
+          )}
+        </div>
+      )}
 
       <Separator />
 

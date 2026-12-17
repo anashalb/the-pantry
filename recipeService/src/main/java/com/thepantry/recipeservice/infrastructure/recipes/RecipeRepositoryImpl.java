@@ -1,13 +1,16 @@
 package com.thepantry.recipeservice.infrastructure.recipes;
 
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
-import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
-import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeIngredientDto;
-import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeStepDto;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.PaginatedResult;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
+import com.thepantry.recipeservice.domains.Ingredient;
+import com.thepantry.recipeservice.domains.IngredientId;
+import com.thepantry.recipeservice.domains.MeasurementUnit;
 import com.thepantry.recipeservice.domains.Recipe;
+import com.thepantry.recipeservice.domains.RecipeId;
+import com.thepantry.recipeservice.domains.RecipeIngredient;
 import com.thepantry.recipeservice.domains.RecipeStep;
+import com.thepantry.recipeservice.domains.UserId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -15,6 +18,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,9 +45,10 @@ public class RecipeRepositoryImpl implements IRecipeRepository {
         recipeEntity.setRecipeId(recipe.getRecipeId().getValue());
         recipeEntity.setName(recipe.getName());
         recipeEntity.setDescription(recipe.getDescription());
-        recipeEntity.setCookingTimeMinutes(recipe.getCookingTimeMinutes().toMinutes());
-        recipeEntity.setPreparationTimeMinutes(recipe.getPreparationTimeMinutes().toMinutes());
-        recipeEntity.setReadyInTimeMinutes(recipe.getReadyInTimeMinutes().toMinutes());
+        recipeEntity.setCreatedBy(recipe.getCreatedBy() == null ? null : recipe.getCreatedBy().getValue());
+        recipeEntity.setCookingTimeMinutes(toMinutes(recipe.getCookingTimeMinutes()));
+        recipeEntity.setPreparationTimeMinutes(toMinutes(recipe.getPreparationTimeMinutes()));
+        recipeEntity.setReadyInTimeMinutes(toMinutes(recipe.getReadyInTimeMinutes()));
         recipeEntity.setServings(recipe.getServings());
 
         List<RecipeIngredientEntity> recipeIngredientEntities = recipe.getIngredients().stream().map(
@@ -75,40 +80,45 @@ public class RecipeRepositoryImpl implements IRecipeRepository {
     }
 
     @Override
-    public Optional<RecipeDetailsDto> getRecipeDetailsByRecipeId(UUID recipeId) {
-        Optional<RecipeEntity> recipeResult = recipeRepository.findByRecipeId(recipeId);
+    @Transactional(readOnly = true)
+    public Optional<Recipe> getRecipe(UUID recipeId) {
+        return recipeRepository.findByRecipeId(recipeId).map(this::toDomain);
+    }
 
-        if (recipeResult.isEmpty()) {
-            return Optional.empty();
-        }
-
-        RecipeEntity recipe = recipeResult.get();
-
-        List<RecipeIngredientEntity> recipeIngredientEntities =
-                recipeIngredientRepository.findAllByRecipeIdOrderByIdAsc(recipe.getId());
-
-        List<RecipeStepEntity> recipeSteps =
-                recipeStepRepository.findAllByRecipeIdOrderByStepNumberAsc(recipe.getId());
-
-        List<RecipeIngredientDto> ingredientDtos = recipeIngredientEntities.stream()
-                .map(i -> new RecipeIngredientDto(i.getIngredientId(), null, i.getPreparationMethod(), i.getQuantity(), i.getMeasurementUnit()))
+    private Recipe toDomain(RecipeEntity recipe) {
+        List<RecipeIngredient> ingredients = recipeIngredientRepository
+                .findAllByRecipeIdOrderByIdAsc(recipe.getId()).stream()
+                .map(i -> RecipeIngredient.reconstitute(
+                        new Ingredient(new IngredientId(i.getIngredientId())),
+                        i.getPreparationMethod(),
+                        i.getQuantity(),
+                        MeasurementUnit.reconstitute(i.getMeasurementUnit())))
                 .toList();
 
-        List<RecipeStepDto> stepDtos = recipeSteps.stream()
-                .map(s -> new RecipeStepDto(s.getStepNumber(), s.getInstructions()))
+        List<RecipeStep> steps = recipeStepRepository
+                .findAllByRecipeIdOrderByStepNumberAsc(recipe.getId()).stream()
+                .map(s -> RecipeStep.reconstitute(s.getInstructions()))
                 .toList();
 
-        return Optional.of(new RecipeDetailsDto(
-                recipe.getRecipeId(),
+        return Recipe.reconstitute(
+                new RecipeId(recipe.getRecipeId()),
+                recipe.getCreatedBy() == null ? null : new UserId(recipe.getCreatedBy()),
                 recipe.getName(),
                 recipe.getDescription(),
-                recipe.getCookingTimeMinutes(),
-                recipe.getPreparationTimeMinutes(),
-                recipe.getReadyInTimeMinutes(),
+                toDuration(recipe.getCookingTimeMinutes()),
+                toDuration(recipe.getPreparationTimeMinutes()),
+                toDuration(recipe.getReadyInTimeMinutes()),
                 recipe.getServings(),
-                ingredientDtos,
-                stepDtos
-        ));
+                ingredients,
+                steps);
+    }
+
+    private static Duration toDuration(Long minutes) {
+        return minutes == null ? null : Duration.ofMinutes(minutes);
+    }
+
+    private static Long toMinutes(Duration duration) {
+        return duration == null ? null : duration.toMinutes();
     }
 
     @Override

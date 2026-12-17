@@ -5,7 +5,7 @@ import com.thepantry.recipeservice.domains.common.TypedIdValueBase;
 import java.util.UUID;
 
 public class UserId extends TypedIdValueBase {
-    protected UserId(UUID value) {
+    public UserId(UUID value) {
         super(value);
     }
 }

@@ -41,8 +41,9 @@ public class RecipeController {
     @GetMapping("/{recipeId}")
     public ResponseEntity<?> getRecipeById(
             @PathVariable UUID recipeId,
-            @RequestParam(name = "unit_system", required = false) UnitSystem unitSystem) {
-        RecipeDetailsDto recipeDetails = getRecipeHandler.handle(new GetRecipeDto(recipeId, unitSystem));
+            @RequestParam(name = "unit_system", required = false) UnitSystem unitSystem,
+            @RequestParam(required = false) Short servings) {
+        RecipeDetailsDto recipeDetails = getRecipeHandler.handle(new GetRecipeDto(recipeId, unitSystem, servings));
         return ResponseEntity.ok(new SuccessResponse<>(recipeDetails));
     }
 

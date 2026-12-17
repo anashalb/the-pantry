@@ -6,9 +6,6 @@ import com.thepantry.recipeservice.domains.businessRules.UnitsMustBeConvertible;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import com.thepantry.recipeservice.domains.common.DomainModel;
 
-import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
 
@@ -16,9 +13,6 @@ import java.util.List;
  * Domain service that converts quantities between measurement units.
  */
 public class UnitConverter extends DomainModel {
-
-    // Converted amounts are for reading in a kitchen, not for further arithmetic
-    private static final MathContext DISPLAY_PRECISION = new MathContext(3, RoundingMode.HALF_UP);
 
     private final IUnitConfiguration unitConfiguration;
 
@@ -76,11 +70,6 @@ public class UnitConverter extends DomainModel {
             }
         }
 
-        double converted = amountInBase / target.toBaseFactor();
-        return new Quantity(roundForDisplay(converted), target.shortName());
-    }
-
-    private static double roundForDisplay(double value) {
-        return new BigDecimal(value).round(DISPLAY_PRECISION).doubleValue();
+        return new Quantity(amountInBase / target.toBaseFactor(), target.shortName()).roundedForDisplay();
     }
 }

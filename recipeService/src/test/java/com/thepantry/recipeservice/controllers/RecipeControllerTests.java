@@ -110,6 +110,23 @@ class RecipeControllerTests {
     }
 
     @Test
+    void getRecipeById_ShouldPassServingsToHandler_WhenRequested() throws Exception {
+        when(getRecipeHandler.handle(argThat(dto -> dto != null && Short.valueOf((short) 8).equals(dto.getServings()))))
+                .thenReturn(recipeDetails);
+
+        mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("servings", "8"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.recipe_id").value(recipeId.toString()));
+    }
+
+    @Test
+    void getRecipeById_ShouldReturnBadRequest_WhenServingsIsNotANumber() throws Exception {
+        mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("servings", "lots"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error_code").value("BAD_REQUEST"));
+    }
+
+    @Test
     void getRecipeById_ShouldReturnBadRequest_WhenUnitSystemIsUnknown() throws Exception {
         mockMvc.perform(get("/recipes/{recipeId}", recipeId).param("unit_system", "martian"))
                 .andExpect(status().isBadRequest())
@@ -222,7 +239,7 @@ class RecipeControllerTests {
                 recipeIngredients,
                 recipeSteps);
 
-        RecipeCannotBeUpdatedException exception = new RecipeCannotBeUpdatedException(recipeId);
+        RecipeNotFoundException exception = new RecipeNotFoundException(recipeId);
 
         when(upsertRecipeHandler.handle(any(RecipeRequest.class), eq(recipeId)))
                 .thenThrow(exception);
@@ -230,8 +247,8 @@ class RecipeControllerTests {
         mockMvc.perform(put("/recipes/{recipeId}", recipeId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(recipeRequest)))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error_code").value("RECIPE_NOT_UPDATED"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error_code").value("RECIPE_NOT_FOUND"))
                 .andExpect(jsonPath("$.message").value(exception.getMessage()));
     }
 

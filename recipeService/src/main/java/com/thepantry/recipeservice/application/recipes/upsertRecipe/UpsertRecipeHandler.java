@@ -6,6 +6,7 @@ import com.thepantry.recipeservice.application.recipes.RecipeRequest;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
 import com.thepantry.recipeservice.application.recipes.RecipeIngredientRequest;
 import com.thepantry.recipeservice.application.recipes.RecipeStepRequest;
+import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNotFoundException;
 import com.thepantry.recipeservice.domains.*;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import org.springframework.stereotype.Component;
@@ -35,7 +36,7 @@ public class UpsertRecipeHandler {
     }
 
     public UpsertRecipeDto handle(RecipeRequest recipeRequest, UUID recipeId)
-            throws BusinessRuleException, RecipeCannotBeUpdatedException, IngredientNotFoundException {
+            throws BusinessRuleException, RecipeNotFoundException, IngredientNotFoundException {
 
         List<UUID> requestedIds = recipeRequest.ingredients().stream()
                 .map(RecipeIngredientRequest::ingredientId)
@@ -75,27 +76,30 @@ public class UpsertRecipeHandler {
                     recipeRequest.servings(),
                     recipeIngredients,
                     recipeSteps,
-                    unitConfiguration
+                    null
             );
 
             UUID id = this.recipeRepository.createRecipe(recipe);
             return new UpsertRecipeDto(id);
-        } else {
-            Recipe recipe = Recipe.update(
-                    recipeId,
-                    recipeRequest.name(),
-                    recipeRequest.description(),
-                    Duration.ofMinutes(recipeRequest.cookingTimeMinutes()),
-                    Duration.ofMinutes(recipeRequest.preparationTimeMinutes()),
-                    Duration.ofMinutes(recipeRequest.readyInTimeMinutes()),
-                    recipeRequest.servings(),
-                    recipeIngredients,
-                    recipeSteps
-            );
-
-            UUID id = this.recipeRepository.updateRecipe(recipe)
-                    .orElseThrow(() -> new RecipeCannotBeUpdatedException(recipeId));
-            return new UpsertRecipeDto(id);
         }
+
+        Recipe recipe = this.recipeRepository.getRecipe(recipeId)
+                .orElseThrow(() -> new RecipeNotFoundException(recipeId));
+
+        recipe.update(
+                recipeRequest.name(),
+                recipeRequest.description(),
+                Duration.ofMinutes(recipeRequest.cookingTimeMinutes()),
+                Duration.ofMinutes(recipeRequest.preparationTimeMinutes()),
+                Duration.ofMinutes(recipeRequest.readyInTimeMinutes()),
+                recipeRequest.servings(),
+                recipeIngredients,
+                recipeSteps
+        );
+
+        // Empty means the recipe was deleted between loading and saving it
+        UUID id = this.recipeRepository.updateRecipe(recipe)
+                .orElseThrow(() -> new RecipeNotFoundException(recipeId));
+        return new UpsertRecipeDto(id);
     }
 }

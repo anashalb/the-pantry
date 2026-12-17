@@ -5,7 +5,6 @@ import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.Inval
 import com.thepantry.recipeservice.application.recipes.importRecipeFromUrl.RecipeExtractionException;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeNotFoundException;
 import com.thepantry.recipeservice.application.recipes.upsertRecipe.IngredientNotFoundException;
-import com.thepantry.recipeservice.application.recipes.upsertRecipe.RecipeCannotBeUpdatedException;
 import com.thepantry.recipeservice.controllers.dtos.responses.ErrorResponse;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
 import org.slf4j.Logger;
@@ -87,12 +86,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RecipeNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleRecipeNotFoundException(RecipeNotFoundException ex) {
         return ResponseEntity.status(404).body(new ErrorResponse("RECIPE_NOT_FOUND", ex.getMessage()));
-    }
-
-    @ExceptionHandler(RecipeCannotBeUpdatedException.class)
-    public ResponseEntity<ErrorResponse> handleRecipeCannotBeUpdatedException(RecipeCannotBeUpdatedException ex) {
-        return ResponseEntity.unprocessableEntity().body(
-                new ErrorResponse("RECIPE_NOT_UPDATED", ex.getMessage()));
     }
 
     @ExceptionHandler(IngredientNotFoundException.class)
