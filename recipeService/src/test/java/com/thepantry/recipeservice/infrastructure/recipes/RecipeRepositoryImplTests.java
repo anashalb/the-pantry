@@ -1,16 +1,10 @@
-package com.thepantry.recipeservice.infrastructure.persistence.repository;
+package com.thepantry.recipeservice.infrastructure.recipes;
 
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
+import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.PaginatedResult;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
 import com.thepantry.recipeservice.domains.Recipe;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
-import com.thepantry.recipeservice.infrastructure.recipes.RecipeEntity;
-import com.thepantry.recipeservice.infrastructure.recipes.RecipeIngredientEntity;
-import com.thepantry.recipeservice.infrastructure.recipes.RecipeRepositoryImpl;
-import com.thepantry.recipeservice.infrastructure.recipes.IRecipeCrudRepository;
-import com.thepantry.recipeservice.infrastructure.recipes.IRecipeIngredientCrudRepository;
-import com.thepantry.recipeservice.infrastructure.recipes.IRecipeStepCrudRepository;
-import com.thepantry.recipeservice.infrastructure.recipes.RecipeStepEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
@@ -130,15 +125,17 @@ class RecipeRepositoryImplTests {
         recipe1.setServings((short) 4);
         recipe1.setCreatedBy(userId);
 
-        Pageable pageable = PageRequest.of(0, 10);
+        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<RecipeEntity> mockPage = new PageImpl<>(List.of(recipe1));
 
         when(recipeRepository.findAllByCreatedBy(testUserId, pageable)).thenReturn(mockPage);
 
-        Page<UserRecipeDto> result = recipeRepositoryImpl.getRecipesCreatedByUserId(testUserId, pageable);
+        PaginatedResult<UserRecipeDto> result =
+                recipeRepositoryImpl.getRecipesCreatedByUserId(testUserId, 0, 10, "createdAt");
 
-        assertEquals(1, result.getTotalElements());
-        assertEquals(recipe1.getName(), result.getContent().getFirst().getName());
+        assertEquals(1, result.getTotal());
+        assertEquals(1, result.getCount());
+        assertEquals(recipe1.getName(), result.getItems().getFirst().getName());
 
         verify(recipeRepository, times(1)).findAllByCreatedBy(testUserId, pageable);
     }

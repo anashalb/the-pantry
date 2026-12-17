@@ -1,10 +1,9 @@
 package com.thepantry.recipeservice.application.recipes;
 
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
+import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.PaginatedResult;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
 import com.thepantry.recipeservice.domains.Recipe;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -22,11 +21,13 @@ public interface IRecipeRepository {
     /**
      * Retrieves a paginated list of recipes created by the specified user.
      *
-     * @param userId      The unique identifier of the user whose recipes are to be retrieved.
-     * @param pageRequest The pagination and sorting parameters.
-     * @return A page of {@code UserRecipeDto} instances created by the user.
+     * @param userId     The unique identifier of the user whose recipes are to be retrieved.
+     * @param pageNumber The zero-based page to return.
+     * @param pageSize   The maximum number of recipes in the page.
+     * @param sortBy     The field to sort by, newest/highest first.
+     * @return The requested page of recipes created by the user.
      */
-    Page<UserRecipeDto> getRecipesCreatedByUserId(UUID userId, Pageable pageRequest);
+    PaginatedResult<UserRecipeDto> getRecipesCreatedByUserId(UUID userId, int pageNumber, int pageSize, String sortBy);
 
     /**
      * Creates a new recipe.

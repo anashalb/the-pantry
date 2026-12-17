@@ -1,7 +1,6 @@
 package com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.data.domain.Sort;
 
 import java.util.Arrays;
 import java.util.List;
@@ -44,12 +43,10 @@ class PageableDtoTests {
         dto.setPageNumber(2);
         dto.setPageSize(15);
         dto.setSortBy("date");
-        dto.setSortDirection(Sort.Direction.DESC);
 
         assertEquals(2, dto.getPageNumber());
         assertEquals(15, dto.getPageSize());
         assertEquals("date", dto.getSortBy());
-        assertEquals(Sort.Direction.DESC, dto.getSortDirection());
     }
 
     @Test

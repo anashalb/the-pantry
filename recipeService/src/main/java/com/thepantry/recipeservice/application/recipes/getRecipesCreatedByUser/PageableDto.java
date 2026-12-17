@@ -1,8 +1,6 @@
 package com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser;
 
 import lombok.Getter;
-import lombok.Setter;
-import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
@@ -19,9 +17,6 @@ public abstract class PageableDto {
     private int pageNumber;
     private int pageSize;
     private String sortBy;
-
-    @Setter
-    private Sort.Direction sortDirection;
 
     public PageableDto(int pageNumber, int pageSize, String sortBy) {
         this.setPageNumber(pageNumber);

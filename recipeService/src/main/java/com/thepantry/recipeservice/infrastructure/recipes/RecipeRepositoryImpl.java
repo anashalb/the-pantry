@@ -4,11 +4,14 @@ import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeDetailsDto;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeIngredientDto;
 import com.thepantry.recipeservice.application.recipes.getRecipeDetails.RecipeStepDto;
+import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.PaginatedResult;
 import com.thepantry.recipeservice.application.recipes.getRecipesCreatedByUser.UserRecipeDto;
 import com.thepantry.recipeservice.domains.Recipe;
 import com.thepantry.recipeservice.domains.RecipeStep;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -109,8 +112,11 @@ public class RecipeRepositoryImpl implements IRecipeRepository {
     }
 
     @Override
-    public Page<UserRecipeDto> getRecipesCreatedByUserId(UUID createdBy, Pageable pageRequest) {
-        return this.recipeRepository.findAllByCreatedBy(createdBy, pageRequest)
+    public PaginatedResult<UserRecipeDto> getRecipesCreatedByUserId(
+            UUID createdBy, int pageNumber, int pageSize, String sortBy) {
+        Pageable pageRequest = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, sortBy));
+
+        Page<UserRecipeDto> page = this.recipeRepository.findAllByCreatedBy(createdBy, pageRequest)
                 .map(entity -> new UserRecipeDto(
                         entity.getRecipeId(),
                         entity.getName(),
@@ -120,6 +126,8 @@ public class RecipeRepositoryImpl implements IRecipeRepository {
                         entity.getReadyInTimeMinutes(),
                         entity.getServings()
                 ));
+
+        return new PaginatedResult<>(page.getTotalElements(), page.getContent().size(), page.getContent());
     }
 
     @Override
