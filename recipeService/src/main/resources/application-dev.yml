@@ -13,14 +13,11 @@ spring:
     compose:
       enabled: false
   jpa:
-    generate-ddl: true
     hibernate:
-      ddl-auto: create
+      ddl-auto: validate
     show-sql: true
-    defer-datasource-initialization: true
-  sql:
-    init:
-      mode: always
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
 server:
   port: 8080
 

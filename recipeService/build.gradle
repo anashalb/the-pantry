@@ -27,6 +27,8 @@ repositories {
 
 ext {
     set('snippetsDir', file("build/generated-snippets"))
+    // Docker Engine 29 rejects the API version used by the Testcontainers release Spring Boot 3.4 manages
+    set('testcontainers.version', '1.21.4')
 }
 dependencies {
     // Web Spring Boot dependencies
@@ -46,6 +48,8 @@ dependencies {
 
     // Database
     runtimeOnly 'org.postgresql:postgresql'
+    implementation 'org.flywaydb:flyway-core'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
 
     // LLM SDKs for recipe extraction
     implementation 'com.anthropic:anthropic-java:2.9.0'
@@ -63,7 +67,7 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.restdocs:spring-restdocs-mockmvc'
-    testImplementation 'com.h2database:h2'
+    testImplementation 'org.testcontainers:postgresql'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
