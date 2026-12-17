@@ -1,7 +1,6 @@
 package com.thepantry.recipeservice.domains.businessRules;
 
 import com.thepantry.recipeservice.domains.IUnitConfiguration;
-import com.thepantry.recipeservice.infrastructure.persistence.UnitConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +14,7 @@ class MeasurementUnitShouldBeValidTest {
 
     @BeforeEach
     void setUp() {
-        this.unitConfiguration = mock(UnitConfiguration.class);
+        this.unitConfiguration = mock(IUnitConfiguration.class);
         when(this.unitConfiguration.isValidUnit("kg")).thenReturn(true);
         when(this.unitConfiguration.isValidUnit("shoes")).thenReturn(false);
     }

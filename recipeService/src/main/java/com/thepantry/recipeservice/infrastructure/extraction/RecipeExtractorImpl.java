@@ -15,9 +15,9 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Component
 public class RecipeExtractorImpl implements IRecipeExtractor {
@@ -171,9 +171,6 @@ public class RecipeExtractorImpl implements IRecipeExtractor {
     }
 
     private String buildSystemPrompt() {
-        Set<String> metricUnits = unitConfiguration.getAllMetricUnits();
-        Set<String> imperialUnits = unitConfiguration.getAllImperialUnits();
-
         return """
                 You are a recipe extraction assistant. Extract recipe information from the provided content and return ONLY a JSON object with no additional text, explanations, or markdown formatting.
 
@@ -188,7 +185,7 @@ public class RecipeExtractorImpl implements IRecipeExtractor {
                   "ingredients": [
                     {
                       "name": "string (ingredient name only, no quantities)",
-                      "quantity": number (decimal),
+                      "quantity": number (decimal, greater than 0),
                       "measurement_unit": "string (unit from the valid list)",
                       "preparation_method": "string (e.g. diced, chopped, or empty string)"
                     }
@@ -197,16 +194,29 @@ public class RecipeExtractorImpl implements IRecipeExtractor {
                 }
 
                 Valid measurement units (use ONLY these exact strings):
-                Metric: %s
-                Imperial: %s
+                Volume: %s
+                Weight: %s
+                Count: %s
 
                 Rules:
-                - Use only units from the valid list above. For ingredients without a natural unit (e.g. eggs), use the closest reasonable unit (e.g. "g").
+                - Use only units from the valid list above. Keep the unit the recipe uses when it is in the list.
+                - For ingredients that are counted rather than measured (e.g. 2 eggs, 1 onion), use a count unit such as "piece".
+                - For ingredients with no stated amount (e.g. salt to taste), use quantity 1 and the unit "pinch".
                 - All time values must be at least 1 (use 1 if unknown).
                 - Servings must be at least 1.
                 - Each step must be at least 3 characters.
                 - Return only raw JSON, no markdown code blocks.
-                """.formatted(String.join(", ", metricUnits), String.join(", ", imperialUnits));
+                """.formatted(
+                unitsOfType(IUnitConfiguration.UnitType.VOLUME),
+                unitsOfType(IUnitConfiguration.UnitType.WEIGHT),
+                unitsOfType(IUnitConfiguration.UnitType.COUNT));
+    }
+
+    private String unitsOfType(IUnitConfiguration.UnitType type) {
+        return unitConfiguration.getAllUnits().stream()
+                .filter(unit -> unit.type() == type)
+                .map(IUnitConfiguration.UnitInfo::shortName)
+                .collect(Collectors.joining(", "));
     }
 
     private ExtractedRecipeData parseResponse(String responseText) throws RecipeExtractionException {

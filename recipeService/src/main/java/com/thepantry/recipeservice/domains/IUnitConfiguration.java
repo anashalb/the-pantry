@@ -1,17 +1,18 @@
 package com.thepantry.recipeservice.domains;
 
-import org.springframework.stereotype.Repository;
-
+import java.util.List;
 import java.util.Set;
 
-@Repository
+/**
+ * The single source of truth for the measurement units the system accepts.
+ */
 public interface IUnitConfiguration {
 
     /**
      * Retrieves unit information based on the provided unit identifier.
      *
      * @param unit The unit short name.
-     * @return UnitInfo object containing details about the unit.
+     * @return UnitInfo object containing details about the unit, or null if the unit is unknown.
      */
     UnitInfo getUnitInfo(String unit);
 
@@ -22,6 +23,13 @@ public interface IUnitConfiguration {
      * @return true if the unit exists, false otherwise.
      */
     boolean isValidUnit(String unit);
+
+    /**
+     * Retrieves every supported unit, in a stable display order.
+     *
+     * @return All supported units.
+     */
+    List<UnitInfo> getAllUnits();
 
     /**
      * Retrieves all metric units.
@@ -38,11 +46,13 @@ public interface IUnitConfiguration {
     Set<String> getAllImperialUnits();
 
     enum UnitType {
-        VOLUME, WEIGHT
+        VOLUME, WEIGHT, COUNT
     }
 
     enum UnitSystem {
-        METRIC, IMPERIAL
+        METRIC, IMPERIAL,
+        /** Units that belong to no measurement system, such as "piece" or "pinch". */
+        UNIVERSAL
     }
 
     record UnitInfo(

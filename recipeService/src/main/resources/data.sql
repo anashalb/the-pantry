@@ -1,44 +1,7 @@
 -- Truncate existing data
 TRUNCATE recipes.recipe_ingredient CASCADE;
 TRUNCATE recipes.recipe CASCADE;
-TRUNCATE measurements.measurement_system CASCADE;
-TRUNCATE measurements.measurement_unit CASCADE;
-TRUNCATE measurements.measurement_type CASCADE;
 TRUNCATE recipes.recipe_step CASCADE;
-
--- Insert measurement system and types
-INSERT INTO measurements.measurement_system(name)
-VALUES ('METRIC');
-
-INSERT INTO measurements.measurement_type(name)
-VALUES ('WEIGHT'),
-       ('VOLUME');
-
--- Insert measurement units
-INSERT INTO measurements.measurement_unit(name, short_name, measurement_system_id, measurement_type_id)
-VALUES ('Kilograms', 'kg',
-        (SELECT id FROM measurements.measurement_system LIMIT 1),
-        (SELECT id FROM measurements.measurement_type WHERE name = 'WEIGHT')),
-
-       ('Grams', 'g',
-        (SELECT id FROM measurements.measurement_system LIMIT 1),
-        (SELECT id FROM measurements.measurement_type WHERE name = 'WEIGHT')),
-
-       ('Liters', 'L',
-        (SELECT id FROM measurements.measurement_system LIMIT 1),
-        (SELECT id FROM measurements.measurement_type WHERE name = 'VOLUME')),
-
-       ('Milliliters', 'ml',
-        (SELECT id FROM measurements.measurement_system LIMIT 1),
-        (SELECT id FROM measurements.measurement_type WHERE name = 'VOLUME')),
-
-       ('Teaspoons', 'tsp',
-        (SELECT id FROM measurements.measurement_system LIMIT 1),
-        (SELECT id FROM measurements.measurement_type WHERE name = 'VOLUME')),
-
-       ('Tablespoons', 'tbsp',
-        (SELECT id FROM measurements.measurement_system LIMIT 1),
-        (SELECT id FROM measurements.measurement_type WHERE name = 'VOLUME'));
 
 -- Insert recipes
 INSERT INTO recipes.recipe(recipe_id, name, description, cooking_time_minutes, preparation_time_minutes,
@@ -56,26 +19,26 @@ INSERT INTO recipes.recipe_ingredient(ingredient_id, recipe_id, quantity, measur
 VALUES
     -- **Kibbeh Labaniyeh Ingredients**
     (gen_random_uuid(), (SELECT id FROM recipes.recipe WHERE recipe_id = 'e183275b-3653-4ba6-be4e-19e2f9afae4b'), 500,
-     (SELECT short_name FROM measurements.measurement_unit WHERE short_name = 'g'), 'Minced'),
+     'g', 'Minced'),
 
     (gen_random_uuid(), (SELECT id FROM recipes.recipe WHERE recipe_id = 'e183275b-3653-4ba6-be4e-19e2f9afae4b'), 1,
-     (SELECT short_name FROM measurements.measurement_unit WHERE short_name = 'L'), 'Strained'),
+     'l', 'Strained'),
 
     (gen_random_uuid(), (SELECT id FROM recipes.recipe WHERE recipe_id = 'e183275b-3653-4ba6-be4e-19e2f9afae4b'), 200,
-     (SELECT short_name FROM measurements.measurement_unit WHERE short_name = 'g'), 'Soaked and Drained'),
+     'g', 'Soaked and Drained'),
 
     (gen_random_uuid(), (SELECT id FROM recipes.recipe WHERE recipe_id = 'e183275b-3653-4ba6-be4e-19e2f9afae4b'), 1,
-     (SELECT short_name FROM measurements.measurement_unit WHERE short_name = 'tbsp'), 'Ground'),
+     'tbsp', 'Ground'),
 
     -- **Dawood Basha Ingredients**
     (gen_random_uuid(), (SELECT id FROM recipes.recipe WHERE recipe_id = 'b183275b-3653-4ba6-be4e-19e2f9afae4b'), 500,
-     (SELECT short_name FROM measurements.measurement_unit WHERE short_name = 'g'), 'Ground'),
+     'g', 'Ground'),
 
     (gen_random_uuid(), (SELECT id FROM recipes.recipe WHERE recipe_id = 'b183275b-3653-4ba6-be4e-19e2f9afae4b'), 2,
-     (SELECT short_name FROM measurements.measurement_unit WHERE short_name = 'tbsp'), 'Chopped'),
+     'tbsp', 'Chopped'),
 
     (gen_random_uuid(), (SELECT id FROM recipes.recipe WHERE recipe_id = 'b183275b-3653-4ba6-be4e-19e2f9afae4b'), 1,
-     (SELECT short_name FROM measurements.measurement_unit WHERE short_name = 'L'), 'Diced');
+     'l', 'Diced');
 
 -- Insert cooking steps
 INSERT INTO recipes.recipe_step(step_number, instructions, recipe_id)

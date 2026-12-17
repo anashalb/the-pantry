@@ -9,7 +9,7 @@ import com.thepantry.recipeservice.application.recipes.RecipeStepRequest;
 import com.thepantry.recipeservice.domains.IUnitConfiguration;
 import com.thepantry.recipeservice.domains.Recipe;
 import com.thepantry.recipeservice.domains.common.BusinessRuleException;
-import com.thepantry.recipeservice.infrastructure.persistence.UnitConfiguration;
+import com.thepantry.recipeservice.infrastructure.units.UnitConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
