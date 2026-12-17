@@ -82,10 +82,10 @@ tasks.named('jacocoTestReport') {
     classDirectories.setFrom(files(classDirectories.files.collect {
         fileTree(dir: it, exclude: [
             '**/RecipeServiceApplication.class',
-            '**/infrastructure/persistence/entities/**',
+            '**/infrastructure/**/*Entity.class',
             '**/controllers/dtos/**',
-            '**/application/recipes/*Dto.class',
-            '**/application/recipes/*Request.class',
+            '**/application/**/*Dto.class',
+            '**/application/**/*Request.class',
         ])
     }))
 }
