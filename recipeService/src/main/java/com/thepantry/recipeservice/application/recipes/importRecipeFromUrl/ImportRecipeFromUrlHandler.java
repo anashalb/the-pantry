@@ -1,5 +1,6 @@
 package com.thepantry.recipeservice.application.recipes.importRecipeFromUrl;
 
+import com.thepantry.recipeservice.application.common.ITransactionRunner;
 import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
 import com.thepantry.recipeservice.application.ingredients.IIngredientRepository;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
@@ -24,24 +25,35 @@ public class ImportRecipeFromUrlHandler {
     private final IIngredientRepository ingredientRepository;
     private final IIngredientLookup ingredientLookup;
     private final IUnitConfiguration unitConfiguration;
+    private final ITransactionRunner transactionRunner;
 
     public ImportRecipeFromUrlHandler(
             IRecipeExtractor recipeExtractor,
             IRecipeRepository recipeRepository,
             IIngredientRepository ingredientRepository,
             IIngredientLookup ingredientLookup,
-            IUnitConfiguration unitConfiguration) {
+            IUnitConfiguration unitConfiguration,
+            ITransactionRunner transactionRunner) {
         this.recipeExtractor = recipeExtractor;
         this.recipeRepository = recipeRepository;
         this.ingredientRepository = ingredientRepository;
         this.ingredientLookup = ingredientLookup;
         this.unitConfiguration = unitConfiguration;
+        this.transactionRunner = transactionRunner;
     }
 
     public UpsertRecipeDto handle(ImportRecipeFromUrlRequest request)
             throws RecipeExtractionException, BusinessRuleException {
 
+        // Fetching the page and calling the LLM are slow; keep them outside the transaction
         ExtractedRecipeData data = recipeExtractor.extract(request.url());
+
+        // New ingredients and the recipe are saved together or not at all
+        UUID id = transactionRunner.inTransaction(() -> saveRecipe(data));
+        return new UpsertRecipeDto(id);
+    }
+
+    private UUID saveRecipe(ExtractedRecipeData data) {
 
         // Build deterministic IDs keyed by extracted ingredient
         // Key by IngredientId so duplicate ingredient names are collapsed to one entry
@@ -95,7 +107,6 @@ public class ImportRecipeFromUrlHandler {
                 steps,
                 unitConfiguration);
 
-        UUID id = recipeRepository.createRecipe(recipe);
-        return new UpsertRecipeDto(id);
+        return recipeRepository.createRecipe(recipe);
     }
 }

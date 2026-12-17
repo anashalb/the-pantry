@@ -123,6 +123,7 @@ public class RecipeRepositoryImpl implements IRecipeRepository {
     }
 
     @Override
+    @Transactional
     public UUID createRecipe(Recipe recipe) {
         RecipeEntity recipeEntity = toEntity(recipe);
         RecipeEntity createdRecipe = this.recipeRepository.save(recipeEntity);

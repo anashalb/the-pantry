@@ -1,5 +1,6 @@
 package com.thepantry.recipeservice.application.recipes.importRecipeFromUrl;
 
+import com.thepantry.recipeservice.application.common.ITransactionRunner;
 import com.thepantry.recipeservice.application.ingredients.IIngredientLookup;
 import com.thepantry.recipeservice.application.ingredients.IIngredientRepository;
 import com.thepantry.recipeservice.application.recipes.IRecipeRepository;
@@ -39,13 +40,23 @@ class ImportRecipeFromUrlHandlerTests {
     @Mock
     private IIngredientLookup ingredientLookup;
 
+    // Runs the work directly and counts how many units of work were started
+    private final List<Object> transactions = new java.util.ArrayList<>();
+    private final ITransactionRunner transactionRunner = new ITransactionRunner() {
+        @Override
+        public <T> T inTransaction(java.util.function.Supplier<T> work) {
+            transactions.add(work);
+            return work.get();
+        }
+    };
+
     private ImportRecipeFromUrlHandler handler;
 
     private ExtractedRecipeData validExtractedData;
 
     @BeforeEach
     void setUp() {
-        handler = new ImportRecipeFromUrlHandler(recipeExtractor, recipeRepository, ingredientRepository, ingredientLookup, unitConfiguration);
+        handler = new ImportRecipeFromUrlHandler(recipeExtractor, recipeRepository, ingredientRepository, ingredientLookup, unitConfiguration, transactionRunner);
         lenient().when(ingredientLookup.findByIds(any())).thenReturn(Map.of());
 
         validExtractedData = new ExtractedRecipeData(
@@ -79,6 +90,22 @@ class ImportRecipeFromUrlHandlerTests {
 
         assertNotNull(result);
         assertEquals(expectedId, result.recipeId());
+        verify(recipeRepository, times(1)).createRecipe(any(Recipe.class));
+    }
+
+    @Test
+    void handle_ShouldSaveIngredientsAndRecipeInOneTransaction_AfterExtraction()
+            throws RecipeExtractionException, BusinessRuleException {
+        when(recipeExtractor.extract(any())).thenAnswer(invocation -> {
+            assertTrue(transactions.isEmpty(), "Extraction must run outside the transaction");
+            return validExtractedData;
+        });
+        when(recipeRepository.createRecipe(any(Recipe.class))).thenReturn(UUID.randomUUID());
+
+        handler.handle(new ImportRecipeFromUrlRequest("https://example.com/recipe"));
+
+        assertEquals(1, transactions.size());
+        verify(ingredientRepository, times(3)).createIngredient(any());
         verify(recipeRepository, times(1)).createRecipe(any(Recipe.class));
     }
 
